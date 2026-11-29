@@ -80,6 +80,7 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
 .player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
 .player.unlock{position:static;opacity:1;pointer-events:auto;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px}
 #host{position:relative}
+.sccover{position:absolute;background:var(--ink);color:var(--bg);font:800 15px/1.3 Inter,sans-serif;text-align:center;pointer-events:auto}
 .cover.peek{height:58px;font-size:13px}
 .peekbtn{margin-top:8px;width:100%}
 .cover{position:absolute;left:-2px;right:-2px;top:8px;height:226px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:12px;font:800 16px/1.3 Inter,sans-serif;pointer-events:none}
@@ -593,8 +594,23 @@ function rng(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807
 function shuffled(list, seed) { const r = rng(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const dayNum = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((d - EPOCH) / 864e5) + 1; };
 // phones: show the real player (covered) so a tap inside it can turn sound on
-function askForTap(where, label) {
-  where.querySelectorAll('.cover,.peekbtn').forEach(c => c.remove());
+function askForTap(where, label, kind) {
+  where.querySelectorAll('.cover,.peekbtn,.sccover').forEach(c => c.remove());
+  if (kind === 'SoundCloud') {
+    // SoundCloud's phone overlay: its big "Play on SoundCloud" button opens the app, but
+    // "Listen in browser" (centred, about 125-151 px from the top) plays in the page.
+    // Block every tap except a gap over that link.
+    const g = { top: 121, bottom: 156, w: 160 };
+    const mk = (css, text) => { const d = document.createElement('div'); d.className = 'sccover'; d.style.cssText = css; if (text) d.textContent = text; where.appendChild(d); return d; };
+    const off = 10; // the player's top margin inside #host
+    const parts = [
+      mk(`top:${off - 2}px;height:${g.top + 2}px;left:-2px;right:-2px;display:grid;place-items:center`, 'Tap “Listen in browser” below ↓'),
+      mk(`top:${off + g.bottom}px;height:${220 - g.bottom + 2}px;left:-2px;right:-2px`),
+      mk(`top:${off + g.top}px;height:${g.bottom - g.top}px;left:-2px;width:calc(50% - ${g.w / 2}px + 2px)`),
+      mk(`top:${off + g.top}px;height:${g.bottom - g.top}px;right:-2px;width:calc(50% - ${g.w / 2}px + 2px)`)
+    ];
+    return () => parts.forEach(d => d.remove());
+  }
   const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = label;
   const peek = document.createElement('button'); peek.className = 'btn peekbtn'; peek.textContent = 'Still silent? Show the player';
   peek.onclick = () => { cover.classList.add('peek'); cover.textContent = 'Tap the play button below'; peek.remove(); };
@@ -661,7 +677,7 @@ function SoundCloud(path, offS = null) {
     play(sec, tick, from) { onT = tick; end = sec; s0 = from != null ? from * 1000 : start; seeked = false; playing = true; send('seekTo', s0); send('play'); setTimeout(() => send('seekTo', s0), 150); },
     full(tick) { f.classList.add('show'); send('seekTo', 0); send('play'); },
     // phones: show the real player so one tap inside it allows sound; cb runs once it plays
-    unlock(cb) { started = cb; f.classList.add('unlock'); },
+    unlock(cb) { playing = false; send('pause'); started = cb; f.classList.add('unlock'); },
     stop() { playing = false; send('pause'); },
     kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
   };
@@ -854,7 +870,7 @@ function playClip(at = 0) {
     if (moved || !$('play').classList.contains('on')) return;
     if (embed && TOUCH) {
       // phones block sound from embedded players until you tap inside one: show it, covered
-      const done = askForTap(host, 'Tap here to turn on sound for this song');
+      const done = askForTap(host, 'Tap here to turn on sound for this song', engine.kind);
       setStatus('One more tap needed on this phone ↓');
       const e = engine;
       e.unlock(() => { done(); if (engine !== e) return; e.unlocked = true; resetPlayer(); setStatus('Sound is on for this song.'); playClip(at); });
@@ -3653,7 +3669,7 @@ function tune() {
     // phones: embedded players need one tap inside them before sound is allowed
     if (TOUCH && e.unlock && !e.unlocked) setTimeout(() => {
       if (moved || eng !== e) return;
-      const done = askForTap(host, 'Tap here to turn on sound');
+      const done = askForTap(host, 'Tap here to turn on sound', e.kind);
       e.unlock(() => { done(); e.unlocked = true; if (eng === e) { e.stop(); idle(li); btn.click(); } });
     }, 1500);
   }
