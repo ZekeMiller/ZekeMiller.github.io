@@ -20,7 +20,7 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
 - Pools: A = All Timers (Zeke's playlist), D = Dubstep Detective classics, M = More like this, S = SoundCloud cuts.
 - Clips: 1, 2, 4, 7, 11, 16 s; 6 tries. Daily mode uses Spotify songs only; #1 = 2026-11-28, local midnight.
 - If a player does not start within 6 s (e.g. iPhone autoplay rules) it falls back to the song's next source or another song.
-- Guess autocomplete also offers ~1,275 decoys (`DECOYS` in `index.html`): other tracks by the same artists, from their Spotify top tracks (Nov 2026). Decoys are never answers; a decoy by the answer's artist counts as amber. Answers and decoys are sorted the same way so the list does not hint. When adding songs by a new artist, add some of their tracks as decoys too.
+- Guess autocomplete also offers ~2,500 decoys (`DECOYS` in `index.html`) from ~1,500 artists: other tracks by the game's artists (their Spotify top tracks) plus 19 big Spotify riddim/dubstep/tearout/colour-bass/classics playlists, so most bass artists a player might type show suggestions (Nov 2026). Decoys are never answers; a decoy by the answer's artist counts as amber. Answers and decoys are sorted the same way so the list does not hint. When adding songs by a new artist, add some of their tracks as decoys too.
 - `songs.csv`: the original Dubstep Detective day list (with YouTube start times). Reference only; the game does not read it.
 
 ## Tuning start times
@@ -38,6 +38,8 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
 - Earlier "not working locally" report: cause never confirmed (maybe the Claude app preview blocking outside audio). Test on the live site, including on a phone.
 - SoundCloud and YouTube players are untested in a real browser.
 - Spotify may remove preview URLs. Fallback idea (not decided): "local clip" source (`clips/N.mp3`, 16 s at 96 kbps, fixed drop time) with streaming fallback, only with permission or in a private copy.
+- Title leaks: players are hidden while playing and Spotify preview files have no title tags, but YouTube/SoundCloud embeds may show the title in the phone's lock screen or notification media controls. Check on a phone.
+- Sources: a mix of Spotify previews and YouTube is OK (Zeke, 2026-11-29); SoundCloud embeds too, as long as no title shows. YouTube risks: ads before a video, iPhone autoplay, ~0.25 s timing.
 - The hidden YouTube player may conflict with YouTube API terms.
 - Idea: add a takedown contact line to the footer (needs a contact address).
 - Not added: "sapience" by euphorian & grape milk (not found on Spotify; needs a SoundCloud or YouTube link).
