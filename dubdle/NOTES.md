@@ -43,3 +43,17 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
 - The hidden YouTube player may conflict with YouTube API terms.
 - Idea: add a takedown contact line to the footer (needs a contact address).
 - Not added: "sapience" by euphorian & grape milk (not found on Spotify; needs a SoundCloud or YouTube link).
+
+## Plan: move to full-song sources (agreed in principle 2026-11-29, not started)
+Why: Spotify previews are a 30 s slice at an unknown point in the song (Spotify does not say where), often miss the drop or build-up, cannot do sections outside that slice, and Spotify stopped giving preview links to new apps in late 2024, so they may disappear.
+
+Status (280 songs): 190 Spotify only, 11 Spotify + YouTube, 38 YouTube only, 41 SoundCloud only. 190 need a full-song source.
+
+1. Gate - phone test first (Zeke): on iPhone (and Android if possible), open `?tune`, play 3 YouTube and 3 SoundCloud songs, then one round in the game. Check: starts within ~2 s of the tap, no ad, lock screen / notification does not show the title. Result decides YouTube-first vs SoundCloud-first, or stop.
+2. Find sources for the 190: search each song for an official upload (artist or label channel, e.g. UKF, Never Say Die, Monstercat, Disciple; or the YouTube "Topic" audio) and SoundCloud. Check it is embeddable (YouTube oEmbed). Needs youtube.com allowed in the environment.
+3. Source order per song: YouTube or SoundCloud first, Spotify preview last as a fallback.
+4. Start times: preview offsets do not carry over. The 38 Dubstep Detective YouTube times do. The rest are set by ear on `?tune` (largest cost). Audio cannot be analysed automatically (downloading from YouTube is against its terms).
+5. Daily mode: allow any song with a full source, and switch to the append-only daily order at the same time (pre-launch, so no one loses a day).
+6. Later: switch the YouTube player to the official IFrame API script for better timing (~0.25 s now); add a link check for removed videos.
+
+Risks: YouTube pre-roll ads (cannot detect in code; prefer SoundCloud or uploads without ads), title on lock screen / media controls, iPhone autoplay rules, YouTube terms want a visible player, removed videos.
