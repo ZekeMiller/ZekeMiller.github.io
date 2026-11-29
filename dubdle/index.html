@@ -81,6 +81,23 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
 .player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
 .player.show{position:static;opacity:1;pointer-events:auto;width:100%;height:166px;margin-top:12px;border:0;border-radius:8px}
 @media (max-width:420px){.dock{grid-template-columns:minmax(0,1fr) auto}.dock #submit{grid-column:1/-1}}
+[hidden]{display:none!important}
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:14px}
+#tFind{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px;flex:1 1 140px}
+#tOut{width:100%;font:13px ui-monospace,monospace;border:3px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px}
+.tlist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.tlist li{border:3px solid var(--line);border-radius:10px;padding:8px 10px}
+.tlist li.ok{opacity:.55}
+.tlist li.ch .nu{background:var(--half);color:#0b0b0b}
+.tlist .nm{font-size:15px;overflow-wrap:anywhere}
+.tlist .nm small{color:var(--soft);margin-left:4px}
+.tlist .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.tlist .btn{padding:8px 10px;min-height:40px}
+.tlist .pl{min-width:44px}
+.tlist .rg{flex:1 1 120px;accent-color:var(--ink)}
+.tlist .nu{width:5.5em;font:600 15px Inter,sans-serif;border:3px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px;min-height:40px}
+.tlist .ck{font-weight:600;font-size:14px;display:flex;gap:4px;align-items:center}
+.tlist .st{font-variant-numeric:tabular-nums;font-size:13px;min-width:4em}
 </style>
 </head>
 <body>
@@ -440,6 +457,7 @@ const SONGS = RAW.trim().split('\n').map((l, id) => {
   const [a, t, s, g] = l.split('|');
   return { id, a, t, src: s.split(';'), g: g.split(',') };
 });
+const TUNE = new URLSearchParams(location.search).has('tune');
 const STEPS = [1, 2, 4, 7, 11, 16];
 const MAX = 16;
 const EPOCH = new Date(2026, 10, 28); // Dubdle #1
@@ -485,7 +503,7 @@ function Spotify(id, track, off = 0) {
     kill() { this.stop(); a.removeAttribute('src'); a.load(); }
   };
 }
-function SoundCloud(path) {
+function SoundCloud(path, offS = null) {
   const f = document.createElement('iframe');
   f.className = 'player'; f.allow = 'autoplay'; f.title = 'SoundCloud player';
   f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/' + path) + '&auto_play=false&visual=false&show_comments=false&buying=false&sharing=false&download=false&show_artwork=false&show_playcount=false&show_user=false';
@@ -498,7 +516,7 @@ function SoundCloud(path) {
     let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
     if (!d || !d.method) return;
     if (d.method === 'ready') { send('addEventListener', 'playProgress'); send('addEventListener', 'error'); send('getDuration'); }
-    if (d.method === 'getDuration' && d.value) { dur = d.value; start = Math.max(0, Math.min(dur * 0.3, dur - 20000)); okR(); }
+    if (d.method === 'getDuration' && d.value) { dur = d.value; start = offS != null ? Math.min(offS * 1000, Math.max(0, dur - 1000)) : Math.max(0, Math.min(dur * 0.3, dur - 20000)); okR(); }
     if (d.method === 'error') noR('soundcloud');
     if (d.method === 'playProgress' && playing) {
       const pos = d.value.currentPosition;
@@ -509,7 +527,7 @@ function SoundCloud(path) {
   };
   addEventListener('message', onMsg);
   return {
-    kind: 'SoundCloud', link: 'https://soundcloud.com/' + path, ready, el: f,
+    kind: 'SoundCloud', link: 'https://soundcloud.com/' + path, ready, el: f, get startS() { return start / 1000; },
     play(sec, tick) { onT = tick; end = sec; seeked = false; playing = true; send('seekTo', start); send('play'); setTimeout(() => send('seekTo', start), 150); },
     full(tick) { f.classList.add('show'); send('seekTo', 0); send('play'); },
     stop() { playing = false; send('pause'); },
@@ -519,7 +537,7 @@ function SoundCloud(path) {
 function YouTube(id, startS) {
   const f = document.createElement('iframe');
   f.className = 'player'; f.allow = 'autoplay; encrypted-media'; f.title = 'YouTube player';
-  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&disablekb=1&playsinline=1&start=${startS}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&disablekb=1&playsinline=1&start=${Math.floor(startS)}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
   host.appendChild(f);
   const cmd = (func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   let end = 0, onT, playing = false, okR, noR, cur = 0, seeked = false;
@@ -548,7 +566,7 @@ function YouTube(id, startS) {
 function makeEngine(src) {
   const [k, ...r] = src.split(':');
   if (k === 's') return Spotify(r[0], r[1], +r[2] || 0);
-  if (k === 'c') return SoundCloud(r.join(':'));
+  if (k === 'c') { const o = r.length > 1 && /^\d+(\.\d+)?$/.test(r[r.length - 1]) ? +r.pop() : null; return SoundCloud(r.join(':'), o); }
   if (k === 'y') return YouTube(r[0], +r[1] || 0);
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no('timeout'), ms))]);
@@ -754,7 +772,7 @@ $('guess').addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSugg();
 });
 $('guess').addEventListener('blur', () => setTimeout(closeSugg, 150));
-document.addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement !== $('guess') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
+document.addEventListener('keydown', e => { if (!TUNE && e.key === ' ' && document.activeElement !== $('guess') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
 
 // ---------- modes ----------
 function setMode(m) { mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
@@ -762,7 +780,136 @@ $('tDaily').onclick = () => setMode('daily');
 $('tFree').onclick = () => setMode('free');
 $('pool').onchange = () => { pool = $('pool').value; store.set('pool', pool); start(); };
 pool = store.get('pool', 'all'); $('pool').value = pool;
-start();
+
+// ---------- tune mode (/dubdle/?tune): set clip start times by ear ----------
+function tune() {
+  document.title = 'Dubdle · tune';
+  [...document.querySelector('.wrap').children].forEach(el => { if (el.id !== 'host') el.hidden = true; });
+  const key = s => s.a + '|' + s.t;
+  const starts = store.get('tune:starts', {}); // "artist|title" -> seconds
+  const ok = new Set(store.get('tune:ok', []));
+  const save = () => { store.set('tune:starts', starts); store.set('tune:ok', [...ok]); };
+  const kindOf = src => ({ s: 'Spotify', y: 'YouTube', c: 'SoundCloud' }[src[0]]);
+  const isNum = x => /^\d+(\.\d+)?$/.test(x);
+  const baseStart = src => {
+    const [k, ...r] = src.split(':');
+    if (k === 's') return +r[2] || 0;
+    if (k === 'y') return +r[1] || 0;
+    return r.length > 1 && isNum(r[r.length - 1]) ? +r[r.length - 1] : null; // SoundCloud: null = auto (30% in)
+  };
+  const withStart = (src, sec) => {
+    const [k, ...r] = src.split(':');
+    if (k === 's') return ['s', r[0], r[1], sec].join(':');
+    if (k === 'y') return ['y', r[0], sec].join(':');
+    if (r.length > 1 && isNum(r[r.length - 1])) r.pop();
+    return ['c', ...r, sec].join(':');
+  };
+  const cur = s => key(s) in starts ? starts[key(s)] : baseStart(s.src[0]);
+
+  const ui = document.createElement('section');
+  ui.className = 'tune';
+  ui.innerHTML = `<h1>Dubdle <small>tune</small></h1>
+  <p class="note" style="margin-top:6px">Play each clip, move its start until the first second is the iconic part, then tick ok. Everything is saved in this browser. When done, copy the changes and paste them to Claude.</p>
+  <div class="tbar">
+    <label>Clip <select id="tLen">${STEPS.map(x => `<option${x === 4 ? ' selected' : ''}>${x}</option>`).join('')}</select> s</label>
+    <select id="tPool" aria-label="Pool"><option value="all">All pools</option><option value="A">All Timers</option><option value="D">Dubstep Detective</option><option value="M">More like this</option><option value="S">SoundCloud cuts</option></select>
+    <label><input type="checkbox" id="tHide"> hide ok</label>
+    <input id="tFind" placeholder="Search…" aria-label="Search songs">
+  </div>
+  <div class="tbar"><span id="tSum"></span><button class="btn solid" id="tCopy">Copy changes</button><button class="btn" id="tReset">Reset all</button></div>
+  <textarea id="tOut" readonly rows="5" hidden></textarea>
+  <ol class="tlist" id="tList"></ol>`;
+  document.querySelector('.wrap').prepend(ui);
+
+  function summary() { $('tSum').textContent = `${ok.size}/${SONGS.length} ok · ${Object.keys(starts).length} changed`; }
+  function rows() {
+    stopAll();
+    const pool = $('tPool').value, q = norm($('tFind').value), hide = $('tHide').checked;
+    $('tList').innerHTML = SONGS.filter(s => (pool === 'all' || s.g.includes(pool)) && (!q || norm(s.a + ' ' + s.t).includes(q)) && !(hide && ok.has(key(s)))).map(s => {
+      const src = s.src[0], c = cur(s), max = src[0] === 's' ? 29 : 600;
+      return `<li data-id="${s.id}" class="${ok.has(key(s)) ? 'ok' : ''} ${key(s) in starts ? 'ch' : ''}">
+        <div class="nm"><b>${esc(s.t)}</b> · ${esc(s.a)} <small>${kindOf(src)}</small></div>
+        <div class="ctl">
+          <button class="btn solid pl" aria-label="Play">▶</button>
+          <button class="btn" data-d="-0.5" aria-label="Start half a second earlier">−½</button>
+          <input type="range" class="rg" min="0" max="${max}" step="0.1" value="${c ?? 0}" aria-label="Start">
+          <button class="btn" data-d="0.5" aria-label="Start half a second later">+½</button>
+          <input type="number" class="nu" min="0" step="0.1" value="${c ?? ''}" placeholder="auto" aria-label="Start in seconds">
+          <label class="ck"><input type="checkbox" class="okb"${ok.has(key(s)) ? ' checked' : ''}> ok</label>
+          <span class="st"></span>
+        </div></li>`;
+    }).join('');
+    summary();
+  }
+  function setStart(li, sec) {
+    const s = SONGS[+li.dataset.id];
+    sec = Math.max(0, Math.round(sec * 10) / 10);
+    if (s.src[0][0] === 's') sec = Math.min(sec, 29);
+    if (sec === baseStart(s.src[0])) delete starts[key(s)]; else starts[key(s)] = sec;
+    li.querySelector('.rg').value = sec; li.querySelector('.nu').value = sec;
+    li.classList.toggle('ch', key(s) in starts);
+    save(); summary();
+  }
+
+  let eng = null, engLi = null;
+  function stopAll() {
+    if (eng) { eng.kill(); eng = null; }
+    if (engLi) { engLi.querySelector('.pl').textContent = '▶'; engLi.querySelector('.st').textContent = ''; engLi = null; }
+    host.innerHTML = '';
+  }
+  async function play(li) {
+    const s = SONGS[+li.dataset.id], src = s.src[0], k = src[0];
+    const v = li.querySelector('.nu').value, sec = v === '' ? null : +v, len = +$('tLen').value;
+    stopAll();
+    engLi = li; li.querySelector('.pl').textContent = '■';
+    const st = li.querySelector('.st'); st.textContent = 'loading…';
+    const e = makeEngine(k === 's' || sec == null ? src : withStart(src, sec));
+    eng = e;
+    try { await timeout(e.ready, 9000); } catch { if (eng === e) { e.kill(); eng = null; st.textContent = 'would not load'; li.querySelector('.pl').textContent = '▶'; engLi = null; } return; }
+    if (eng !== e) return;
+    if (k === 'c' && sec == null) li.querySelector('.nu').placeholder = 'auto ' + e.startS.toFixed(1);
+    const tick = (t, end) => { if (eng !== e) return; st.textContent = end ? '' : (((sec ?? e.startS ?? 0) + t).toFixed(1) + 's'); if (end) li.querySelector('.pl').textContent = '▶'; };
+    if (k === 's') e.play(len, tick, sec || 0); else e.play(len, tick);
+  }
+
+  $('tList').addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    if (e.target.classList.contains('pl')) { if (engLi === li && eng) stopAll(); else play(li); }
+    if (e.target.dataset.d) {
+      const v = li.querySelector('.nu').value;
+      const base = v !== '' ? +v : (eng && engLi === li && eng.startS != null ? eng.startS : 0);
+      setStart(li, base + +e.target.dataset.d); play(li);
+    }
+  });
+  $('tList').addEventListener('input', e => { if (e.target.classList.contains('rg')) e.target.closest('li').querySelector('.nu').value = e.target.value; });
+  $('tList').addEventListener('change', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const s = SONGS[+li.dataset.id], c = e.target.classList;
+    if (c.contains('rg')) { setStart(li, +e.target.value); play(li); }
+    if (c.contains('nu')) {
+      if (e.target.value === '') { delete starts[key(s)]; li.classList.remove('ch'); save(); summary(); }
+      else setStart(li, +e.target.value);
+    }
+    if (c.contains('okb')) { e.target.checked ? ok.add(key(s)) : ok.delete(key(s)); li.classList.toggle('ok', e.target.checked); save(); summary(); }
+  });
+  $('tCopy').onclick = async () => {
+    const lines = SONGS.filter(s => key(s) in starts).map(s => [s.a, s.t, [withStart(s.src[0], starts[key(s)]), ...s.src.slice(1)].join(';'), s.g.join(',')].join('|'));
+    const okList = SONGS.filter(s => ok.has(key(s))).map(key);
+    const txt = `Dubdle tune: ${lines.length} start changes, ${okList.length} marked ok\n` + lines.join('\n') + (okList.length ? '\n# ok:\n' + okList.join('\n') : '');
+    $('tOut').hidden = false; $('tOut').value = txt;
+    try { await navigator.clipboard.writeText(txt); $('tCopy').textContent = 'Copied'; }
+    catch { $('tOut').select(); $('tCopy').textContent = 'Select and copy'; }
+    setTimeout(() => $('tCopy').textContent = 'Copy changes', 1500);
+  };
+  $('tReset').onclick = () => {
+    if (!confirm('Clear all start changes and ok ticks saved in this browser?')) return;
+    for (const k in starts) delete starts[k]; ok.clear(); save(); rows();
+  };
+  $('tPool').onchange = rows; $('tHide').onchange = rows; $('tFind').oninput = rows;
+  rows();
+}
+
+if (TUNE) tune(); else start();
 }
 </script>
 </body>
