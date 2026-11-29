@@ -452,6 +452,7 @@ JoeB|Petrol For Dinner|s:1844688a4de1f1e93809e31bf79efd400dd901f1:4GKhf5dNSe8i8Q
 Ace Aura|Coma|s:174618d920a93c03e054cb3af1db959b1c3452a1:3lEmq9jewr1koeR453Auc0|D
 Syzy|Goin' Ham|s:277ced1a00e1eea96ec399e329019d8431e20861:2Q1oVOFlhUzjBdGmmMZTPe:0.8|D
 Franky Nuts|All I Want|s:4da4a170ad99108e47c7c72ad36d229ae7504545:777Sc3fVPh7pRPBhMhc4KR|D
+Papa Khan, Brave|Fall Apart|s:24249806a5a01310c5c3b171f1f98e369111bb52:4Mozf5uMV89YxLquvwqeLG|D
 `;
 const SONGS = RAW.trim().split('\n').map((l, id) => {
   const [a, t, s, g] = l.split('|');
@@ -676,14 +677,15 @@ $('play').onclick = () => {
   playClip();
 };
 
-function judge(song, text, pickId) {
+// pick: a CHOICES entry (game song or decoy) or null for free text
+function judge(text, pick) {
   const ans = SONGS[game.songId];
-  if (pickId === ans.id) return 'hit';
-  const nt = norm(text), parts = nt.split(' — ');
-  if (pickId == null && (norm(ans.t) === nt || norm(label(ans)) === nt)) return 'hit';
-  const guessArtists = pickId != null ? artists(SONGS[pickId].a) : [nt];
+  if (pick && pick.id === ans.id) return 'hit';
+  const nt = norm(text);
+  if (!pick && (norm(ans.t) === nt || norm(label(ans)) === nt)) return 'hit';
+  const guessArtists = pick ? artists(pick.a) : [nt];
   const ansArtists = artists(ans.a);
-  if (guessArtists.some(g => ansArtists.some(a => a === g || (pickId == null && nt.includes(a) && a.length > 2)))) return 'half';
+  if (guessArtists.some(g => ansArtists.some(a => a === g || (!pick && nt.includes(a) && a.length > 2)))) return 'half';
   return 'miss';
 }
 function commit(entry) {
@@ -738,24 +740,1304 @@ $('skip').onclick = () => { if (game.done) return; engine && engine.stop(); comm
 function submit() {
   if (game.done) return;
   const v = $('guess').value.trim();
-  let pick = sel >= 0 && matches[sel] ? matches[sel].id : null;
-  if (pick == null && v) { const exact = SONGS.find(s => norm(label(s)) === norm(v) || norm(s.t) === norm(v)); if (exact) pick = exact.id; }
-  if (!v && pick == null) return;
+  let pick = sel >= 0 && matches[sel] ? matches[sel] : null;
+  if (!pick && v) pick = CHOICES.find(c => norm(label(c)) === norm(v)) || null;
+  if (!v && !pick) return;
   engine && engine.stop();
-  const text = pick != null ? label(SONGS[pick]) : v;
-  commit({ r: judge(null, text, pick), text });
+  const text = pick ? label(pick) : v;
+  commit({ r: judge(text, pick), text });
 }
 $('submit').onclick = submit;
 
 // ---------- autocomplete ----------
-const INDEX = SONGS.map(s => ({ id: s.id, key: norm(s.a + ' ' + s.t), s }));
+// Decoys: other tracks by the same artists (from their Spotify top tracks). They are offered
+// as guesses but are never answers, so the suggestions do not narrow the answer down.
+const DECOYS = `Herobust, MARAUDA|WTF - MARAUDA Remix
+SVDDEN DEATH, MARAUDA|PEANUT BUTTER
+MARAUDA|Casket - VIP
+MARAUDA|HAZE
+MARAUDA, Scarlxrd|HEAVE
+SLANDER, MARAUDA, Elle Vee|Suffer (feat. Elle Vee)
+Trampa, MARAUDA|Ruckus
+ILLENIUM, Excision, I Prevail|Feel Something (With I Prevail)
+SLANDER, Excision, Blanke|Give You Love
+Excision, Sullivan King, Kai Wachi|Bonebreaker
+Excision, Subtronics|A.F.B.1.
+ILLENIUM, Excision, Wooli, Valerie Broussard|Zombie (feat. Valerie Broussard)
+Excision, ILLENIUM, Shallows|Gold (Stupid Love)
+Seven Lions, Excision, Wooli|Another Me
+Excision, Space Laces|True Killers
+Excision, LEVEL UP|Club XL
+Subtronics, Wooli|Lock In
+Kaskade, Wooli, MAXINE|Hear Me Now
+Crankdat, Wooli|Fux With Us (feat. TiaCorine)
+Wooli, Tape B|Dopamine
+GRiZ, Wooli|Chaos Theory
+ILLENIUM, HAYLA, Wooli|In My Arms - Wooli Remix
+Seven Lions, Wooli, Trivecta, Nevve|Island
+Flux Pavilion, Wooli, Cammie Robinson|On Repeat
+Subtronics, Wooli, LEVEL UP|Dingus
+YOKED|Loose Legs
+YOKED|Circuit Jerk
+Versa, YOKED|Postal
+Loompaskettee, YOKED|Knocky Block Song
+YOKED|Nut 'n' Bolt
+YOKED|Headflush
+YOKED, [Genes!s.]|Centre Link
+YOKED|XXXX Gold
+YOKED|paper jam
+hax, DVEIGHT|who are you
+DVEIGHT, Nexu5|ASTEL
+DVEIGHT|Gnosis
+AKVMA, DVEIGHT|Hunters
+SVDDEN DEATH, DVEIGHT|Valley Of Darkness - DVEIGHT Remix
+DVEIGHT, Knoir|FISH OUT OF WATER
+Dr. Lobster, DVEIGHT|314 - DVEIGHT Remix
+DVEIGHT|Conclusion
+DVEIGHT|Demolition
+beastboi., NRVE, MOB|B2B2B
+MOB|VIOLENCE
+MOB, Usaybflow, XAE|Contact
+MOB, MIKESH!FT|The Art Of Jumping
+MOB|NOISE
+MOB|Anvil
+MOB|SLEEP
+MOB|DISS
+MOB, Smilleyz|FALSE
+phonon|De Flore Sonos
+phonon|weevil lore
+Vayre, phonon|Indigo Sky
+Mr. Bill, phonon, Oolacile|Exodus
+phonon|Conic Sections
+phonon|emme
+Bejalvin, NUH, grape milk, phonon, Israel Strom|PASS OUT
+Eliminate|Mula
+Eliminate, PEEKABOO|Quickness
+Eliminate|BREAKSH!T
+Eliminate|Open Your Eyes
+Eliminate|Turn It Up
+Virtual Riot, Eliminate|Aura Farming
+Eliminate|MY LEVEL (EGOTRIP)
+Eliminate, Frost Children|SMSOU
+Eliminate, Flux Pavilion, meesh|Dawn
+Eliminate|EGOTRIP
+Shaquille O'Neal, The Notorious B.I.G.|You Can't Stop The Reign (feat. The Notorious B.I.G.)
+DJ DIESEL, Hairitage, Shaquille O'Neal|BANG YOUR HEAD
+Coyote, Shaquille O'Neal|3 Lokos (feat. Shaquille O'Neal)
+Shaquille O'Neal, FU-Schnickens|What's Up Doc? (Can We Rock) (feat. Fu-Schnickens)
+GAWNE, Shaquille O'Neal|Chaos
+DJ DIESEL, Jessica Audiffred, Shaquille O'Neal|NO FEAR
+Rick Ross, Meek Mill, Shaquille O'Neal, Dame D.O.L.L.A|SHAQ & KOBE (Remix) ft. Shaquille O’Neal & Dame D.O.L.L.A.
+DJ DIESEL, Crankdat, Shaquille O'Neal|HEAT
+Shaquille O'Neal|Men of Steel
+NITTI, Shaquille O'Neal, IVORY, DJ DIESEL|Moshpit
+Foreign Beggars, Skrillex|Still Getting It
+Foreign Beggars, Noisia|Contact (feat. Noisia)
+Noisestorm, Foreign Beggars|Breakout
+Flux Pavilion, Foreign Beggars|Lines In Wax
+Foreign Beggars|Hold On
+I Am Legion, Noisia, Foreign Beggars|Make Those Move - Original
+Foreign Beggars, Bare Noize|See the Light
+Foreign Beggars, Feed Me|24-7
+Foreign Beggars|Glacial
+Knife Party|Internet Friends
+Swedish House Mafia, Knife Party|Antidote
+Knife Party|Boss Mode
+Knife Party|Give It Up
+Knife Party|LRAD
+Knife Party|Power Glove
+Knife Party|Fire Hive
+Modestep|Sunlight
+Modestep, Popeska, xKore|Another Day - xKore Remix
+Hedex, Modestep|On My Mind
+Modestep|Feel Good
+Modestep|⁠Hang My Heart
+Modestep|Bodybag
+Naeleck, Hige Driver, Modestep|Final Boss - Modestep Remix
+Modestep, Cassyette|⁠Limerence
+Laura Brehm, Summer Was Fun|Prism
+Summer Was Fun, Emelie Cyréus|Love Back On
+Summer Was Fun|My Dear
+Summer Was Fun|Run To You
+Summer Was Fun, Colordrive|Watching
+Summer Was Fun, Q'Aila|Hold On
+Mr FijiWiji, Danyka Nadeau, Summer Was Fun|Yours Truly - Summer Was Fun Remix
+Summer Was Fun|Sine Language
+Summer Was Fun|My New Addiction (Off The Wagon)
+Space Laces, Nitepunk|DO NOT TOUCH
+Excision, Space Laces|Rumble
+Skrillex, Space Laces|RECOVERY
+Excision, Space Laces|Throwin' Elbows
+Space Laces|Dominate VIP
+Space Laces|KABOOM
+Space Laces|Dominate
+Marshmello, Space Laces|Conquer
+Space Laces|Survive
+The Living Tombstone, BVSSIC, Staysick|Kill Us All - BVSSIC and Staysick Remix
+The Living Tombstone, BVSSIC|Drunk (BVSSIC Remix)
+Virtual Riot, Danyka Nadeau, BVSSIC|Dreaming - BVSSIC's Vivid Remix
+BVSSIC|Push
+SVDDEN DEATH, BVSSIC|Kereberot - Bvssic Remix
+BVSSIC, Staysick|Supervision
+BVSSIC, Exobolt|Necessity Tech
+BVSSIC|Mindache
+BVSSIC|Monolithic Reflections
+T-Pain, DJ DIESEL, San Holo, NGHTMRE, Kompany, SampliFire, IVORY|STFU
+YDG, SampliFire, Z3LLA|Heart On Fire
+Flux Pavilion, SampliFire|The Power
+TYNAN, SampliFire|robert
+Jkyl & Hyde, SampliFire|Play With Fire
+Jessica Audiffred, SampliFire|Around The World (La La La)
+Wooli, SampliFire|ACID
+SampliFire|Toxic
+SampliFire, FLKN|Fusion
+Dirtyphonics, Ecraze, Evilnoiz|Pantheon - Evilnoiz Remix
+Evilnoiz|THE HUNT
+Evilnoiz|Terror
+Evilnoiz|Rebirth
+Evilnoiz, OWLERZ|Inferno
+Violence, Niveau Zero, Code: Pandorum, Evilnoiz|Behind Masks - Evilnoiz Remix
+SampliFire, Evilnoiz|Duality - EVILNOIZ Remix
+Dublic, Evilnoiz|Goodbye
+Evilnoiz|Potion
+BARELY ALIVE, Cyclops|WHATEVER HAPPENED TO DUBSTEP
+K1N, BARELY ALIVE|EVERYBODY ROCK
+TYNAN, BARELY ALIVE, Madyx|NO BAD PARTS
+Killed It!, BARELY ALIVE, Bizo, Edison Cole, elden, K1N, KING WORM, LOST FRIEND, Marcix, Phaceless|Can We Call It Something Besides Brostep?
+BARELY ALIVE|OVERDRIVE
+BARELY ALIVE|SPEED DEMON
+BARELY ALIVE, Edison Cole, Dani King|POINT BLANK
+Zomboy, BARELY ALIVE|Time Machine
+Crichy Crich, King Tutt|Freak Distrikt
+TINCUP, Crichy Crich|Two Seat
+Mantis, Crichy Crich|Mobbin' feat. Crichy Crich
+Crichy Crich, King Tutt|Sin$
+AFK, Crichy Crich|Coffin (feat. Crichy Crich)
+Crichy Crich, Sullivan King|W.O.B.S. feat Crichy Crich
+Dubloadz, Crichy Crich|Cuck Life
+Crichy Crich, King Tutt|Ball Out
+MVRDA|RIOOT - VIP
+FuntCase, MVRDA|THE TRUTH
+Subtronics, MVRDA|God Of Destruction
+MVRDA, SVDDEN DEATH|Gates Of Hell
+MVRDA|PACK-A-PUNCH
+MVRDA|HOUNDS
+Midnight Tyrannosaurus, MVRDA|Apex Protocol
+MVRDA, SampliFire|Shook
+Dion Timmer|Shiawase - VIP
+Dion Timmer|Shiawase
+Zeds Dead, Dion Timmer, Delaney Jane|Rescue
+Dion Timmer, Smoakland|Mind Control
+Dion Timmer, Micah Martin|Internet Boy
+Dion Timmer|Kibo
+Excision, Dion Timmer|Time Stood Still
+Slushii, Dion Timmer|Test Me
+Excision, Dion Timmer|DABADABADABADABA
+Dion Timmer, The Arcturians|The Best Of Me
+GHENGAR, Big Florida|BAJA BLASTER
+GHENGAR, Usaybflow|BANANAS
+GHENGAR|HASH SLINGING SLASHER
+GHENGAR|MALEVOLENT SHRINE
+GHENGAR|REBIRTH
+GHENGAR, Usaybflow|LAVENDER CITY
+GHENGAR, Chassi|AUTOPSY BUFFET
+GHENGAR|HELP MEEEE!!!
+GHENGAR, Ghastly, SWANDO|ADHD
+Boogie T, Izzy Vadim, EKLYPSE, Zouth|Psych - Zouth, Eklypse Remix
+Izzy Vadim, Huey|Pop, Lock & Drop It
+Boogie T, Izzy Vadim, Distinct Motive|Psych - Distinct Motive Remix
+Boogie T, Izzy Vadim|Psych
+Izzy Vadim|Conspiracy Theory
+Izzy Vadim|Broccoli Head
+Izzy Vadim|Radioactive
+Izzy Vadim|Atomic Bomb
+Izzy Vadim|Omnipresent
+Skrillex, Noisia, josh pan, Dylan Brady|Supersonic (My Existence) [with Noisia, josh pan & Dylan Brady]
+The Prodigy, Noisia|Smack My Bitch Up - Noisia Remix
+Noisia, The Upbeats|Dead Limit
+Noisia, Skrillex, josh pan, Dylan Brady|Supersonic (VIP)
+Pendulum, Noisia|Hold Your Colour - Noisia Remix
+Skrillex, Noisia|Scary Monsters and Nice Sprites - Noisia Remix
+Noisia, The Upbeats|Dustup
+Noisia|Tommy's Theme - Original
+Noisia|Lilith's Club
+deadmau5, Greta Svabo Bech, Noisia|Raise Your Weapon - Noisia Remix
+I Prevail, Sullivan King|Violent Nature - Sullivan King Remix
+Ray Volpe, Sullivan King|REWIND
+Electric Callboy, Electric Bassboy, Sullivan King|We Got the Moves - Sullivan King Remix
+Kayzo, Our Last Night, Sullivan King|Alone - Sullivan King Remix
+Sullivan King, Ray Volpe|ROWDY
+Sullivan King|Someone Else
+HOLY PRIEST, Sullivan King|Won't Stop
+Sullivan King, Jex|Lately (feat. Jex)
+Electric Callboy, Electric Bassboy, Sullivan King|Revery - Sullivan King Remix
+HOL!, Automhate|DESPAIR
+Monxx, Automhate, HOL!|ID - HOL! Remix
+Automhate|Ultra
+Prosecute, Automhate|BREAK IT DOWN
+Automhate, SVDDEN DEATH|Tormento
+Automhate|Seleman
+MYTHM, Automhate|RUINS
+Automhate|SPAGHETTI DUB
+Monxx, Automhate|ID
+MAD DUBZ, VUlllGUR|MASKED AND MAD
+Virtual Riot|Sh*t's On F*re
+Virtual Riot|Burning Out
+Skrillex, Virtual Riot, Nakeesha|WHILE YOU WERE SLEEPING VIP
+Skrillex, Virtual Riot, Nakeesha|MIRCHI TEST
+ILLENIUM, Tori Kelly, Virtual Riot|Blame Myself - ILLENIUM and Virtual Riot Remix
+Rezz, Virtual Riot, One True God|Give in to you
+Marshmello, SVDDEN DEATH|Crusade
+SVDDEN DEATH, SLANDER|Blood On Me
+SVDDEN DEATH|Behemoth VIP
+SVDDEN DEATH|Shallow Land Burial
+SVDDEN DEATH, Wooli|Shallow Land Burial - Wooli Remix
+SVDDEN DEATH|Confusion Spell
+SVDDEN DEATH, PeelingFlesh, NIMDA, yvm3|Midnight
+Subfiltronik, Bommer, SVDDEN DEATH|PLANET VOYD - SVDDEN DEATH Remix
+Midnight Tyrannosaurus|Body Count
+Midnight Tyrannosaurus|Ultramarine
+Midnight Tyrannosaurus|Banana Planet
+Midnight Tyrannosaurus|Styx
+Midnight Tyrannosaurus, NIMDA|The Cheeki Breeki Song
+Midnight Tyrannosaurus|Doom Pig Anthem
+Midnight Tyrannosaurus, EH!DE|Planet Purge Pt. 2
+Midnight Tyrannosaurus|Brain Sludge
+Pegboard Nerds, Tristam|Razor Sharp
+Pegboard Nerds, Elizaveta|Hero
+Pegboard Nerds|Swamp Thing
+Pegboard Nerds, Excision, Mayor Apeshit, Noisestorm|Bring The Madness - Noisestorm Remix
+Pegboard Nerds|Try This
+Pegboard Nerds|Emergency
+Pegboard Nerds, MC Mota|Gunslinga
+Pegboard Nerds, Grabbitz|All Alone
+Boogie T, Dodge & Fuski|STEPPIN
+Naeleck, Ferd, Neri Rosso, Dodge & Fuski|Take A Sip - Dodge & Fuski Remix
+Virtual Riot, Dodge & Fuski, CHROME|Found You
+Dodge & Fuski, Nasko, ARCTURA, Control Freak, Deadlyft|Written - Control Freak & Deadlyft Remix
+Dodge & Fuski, Virus Syndicate|Flat Line
+Dodge & Fuski, Nick Thayer, BARELY ALIVE|Playboy - Barely Alive Remix
+Dodge & Fuski, Nick Thayer|Playboy
+John Summit, Subtronics, Inéz|crystallized (feat. Inéz) - Subtronics Remix
+Oliver Tree, Subtronics|Fuck The Whole World - Subtronics Remix
+Phantogram, Subtronics|Black Out Days - Subtronics Remix
+Subtronics, Crankdat|B.O.B.
+Subtronics, Inéz|Eyes Cut Deeper (feat. Inéz)
+Subtronics|Itchy Scratchy
+Subtronics|Scream Saver
+Subtronics, Saint Monet|Fall Back to Nothing (feat. Saint Monet)
+Pearl Andersson, White Zoo|Hercules
+White Zoo, Pearl Andersson|Fairy Tailes
+White Zoo, Pearl Andersson|Catching Fire
+White Zoo, Pearl Andersson|Let Go
+White Zoo, Pearl Andersson|Sticks And Stones
+Pegboard Nerds, Tia Simone, Miu|Heartbit - MIU Remix
+MDK, Miu, Nick Sadler|Phoenix (Miu Remix) [feat. Nick Sadler]
+Pegboard Nerds, Jonny Rose, Miu|Downhearted - MIU Remix
+Miu|Santa's Army (Nightcore VIP)
+Miu|Monstrosity
+Excision, Miu|Codename X - Miu Remix
+Miu|MasterBlaster
+Miu, Kris Winther|MasterBlaster (Kris Winther Remix)
+Miu|R.A.F.
+Seven Lions, Kill The Noise, MUST DIE!|Grant Us Eyes
+Dr Donk, MUST DIE!|Mistakes
+MUST DIE!|Gem Shards
+MUST DIE!|SPEAKERBOX
+MUST DIE!, SVDDEN DEATH|Castles - MUST DIE! Remix
+MUST DIE!, Kayzo|Back 2 The Rave
+Seven Lions, FORS, MUST DIE!|Dreams - MUST DIE! Remix
+MUST DIE!, Ducky|DELETE IT ALL
+Panda Eyes, Teminite, Anna Yvette|Immortal Flame
+Panda Eyes|Kiko
+Panda Eyes|Ily
+Panda Eyes|Antipixel
+Panda Eyes, Geoxor|Lucid Dream
+Panda Eyes|F**k Off
+Panda Eyes|Crystal Cave
+Panda Eyes, Azuria Sky|Take My Hand
+Dubloadz, Sullivan King|Break the Rail (feat. Sullivan King)
+Dubloadz|Necronomicon
+Dubloadz, Anuka|Life Goes On (feat. Anuka)
+Dubloadz|Nitro
+Dubloadz|Fight Music 2017
+Dubloadz, Virtual Riot|Don't Get Spooked (feat. Virtual Riot)
+Dion Timmer, Dubloadz|Neon Phantom
+Dubloadz, Morgue Raid|DOOM101
+Dubloadz, Dack Janiels|Blue Bomber
+Jauz, Dubloadz|Super Hott
+Cookie Monsta|Ginger Pubes
+Cookie Monsta, Flux Pavilion, Koven|I'm Delighted
+Cookie Monsta, Tima Dee|Ruff
+Cookie Monsta|You Can Do It
+Cookie Monsta|Me Want Cookie
+Cookie Monsta|Soundboy
+Cookie Monsta|Blurgh!
+Excision, FuntCase, Cookie Monsta|The Paradox - Funtcase & Cookie Monsta Remix
+Cookie Monsta, Flux Pavilion|Come Find Me
+Cookie Monsta, Habstrakt|Show Me - Cookie Monsta Remix
+INFEKT, Hamro, XAE|DA PIT (feat. XAE)
+INFEKT, Virtual Riot|Das Riddim
+INFEKT, SampliFire, XAE|Final Tick
+INFEKT, SampliFire, SHIVERZ|F WHAT U HEARD
+INFEKT, Aweminus|ORGANIC DUBSTEP - Aweminus Remix
+INFEKT|BOOSTED
+INFEKT, SampliFire|The Clock
+Riot Ten, INFEKT, $teven Cannon|All Black
+Stoned Level, MUERTE|LOUD PACK
+MUERTE|FLICKER AND FLAME
+MUERTE|Blackbelly
+MUERTE, Oddprophet|Premier League
+Stoned Level, MUERTE|SMOKESHOW
+MUERTE|Dogma
+Zomboy, Stoned Level, MUERTE, Stoned To Death|Fallout - Stoned To Death Remix
+Stoned Level, MUERTE|UP HIGH
+MUERTE, TOXATE|BONE TUNNELING
+Savant|Melody Circus
+Savant, MYLK|Encore
+Infected Mushroom, Savant|Savant on Mushrooms
+Savant|Ism
+Savant|Slasher II
+Savant, Twistex|Pirate Bay
+Savant|Living iPod
+Excision, Sam King, Badklaat|G Shit - Badklaat Remix
+PEEKABOO, Badklaat, P Money|Old School
+Badklaat, Kompany|Purge
+Badklaat, Modal Nodes|Head Crush - Modal Nodes Remix
+Badklaat, PYKE|Hysteric
+Badklaat|Knuckle Sandwich
+Riot Ten, Sullivan King, DJ Paul, Badklaat|Pit Boss (feat. DJ Paul) - Badklaat Remix
+Cash Cash, Sofía Reyes, Boombox Cartel|How to Love (feat. Sofia Reyes) - Boombox Cartel Remix
+Boombox Cartel, Nessly|Moon Love
+Boombox Cartel, JID|Reaper (feat. JID)
+Boombox Cartel, Dillon Francis, Nevve, urboi.|Heartbreak
+Boombox Cartel, Stalking Gia|Dancing With Fire
+Boombox Cartel, MadeinTYO|NEW WIP
+Boombox Cartel, Nevve|Whisper
+Boombox Cartel, Panama|People I Know
+Boombox Cartel, Ian Everson|B2U - Extended Mix
+Boombox Cartel, Dillon Francis, Desiigner|Drip
+Rave Jesus, QUIX, Brandon Lake|Hard Fought Hallelujah (feat. Brandon Lake)
+Alison Wonderland, Erick the Architect, QUIX, MEMBA|PSYCHO
+QUIX, Solesky|Curry Goat
+QUIX, Eyezic|Lighthouse - Eyezic Remix
+QUIX, Amba Shepherd|Heads Or Tails
+Boombox Cartel, QUIX, Anjulie|Supernatural (feat. Anjulie)
+GASHI, French Montana, DJ Snake, QUIX|Creep On Me (feat. French Montana & DJ Snake) - QUIX Remix
+QUIX|FEAR
+QUIX, Nevve, STRX|Gunning For You (feat. Nevve) - STRX Remix
+QUIX|Survive (Arknights Soundtrack)
+TheFatRat, Anjulie|Fly Away
+TheFatRat, Slaydit, Anjulie|Stronger
+TheFatRat, Anjulie|Close To The Sun
+Anjulie, Yanchan Produced|Chai and Sunshine
+TheFatRat, Anjulie|Love It When You Hurt Me
+Anjulie|Brand New Bitch
+TheFatRat, Anjulie|Let Love Win
+Marnik, KSHMR, Anjulie, Jeffrey Jey|Alone (feat. Anjulie & Jeffrey Jey)
+Anjulie, Oskar Flood|Where The Love Goes (feat. Oskar Flood)
+VINAI, Anjulie|Into The Fire (feat. Anjulie)
+YAKZ, Benzmixer|Fly so High
+SVDDEN DEATH, YAKZ|Shut 'Em Down
+UBUR, Aweminus, YAKZ|Party Starter
+SVDDEN DEATH, YAKZ|Rise - Yakz Remix
+Midnight Tyrannosaurus, YAKZ|Shape Shifter
+YAKZ|Add Some Spice VIP
+SampliFire, YAKZ, Chibs|Menticide - Chibs Remix
+SampliFire, YAKZ, Teddy Killerz|Menticide - Teddy Killerz Remix
+YAKZ, Chmst|Mr Meeseeks
+Hi I'm Ghost|Spooky Riddim
+Hi I'm Ghost, David Vance|Wonderwall
+Hi I'm Ghost, Courtney Paige Nelson|Scream & Shout
+Hi I'm Ghost|Death Rail
+sfam, Hi I'm Ghost|Like This Like That
+Hi I'm Ghost, K-NINE|Spooky Pooch
+Hi I'm Ghost, TX2|Bitter Taste
+Hi I'm Ghost|Land Of The Dead
+Hi I'm Ghost, Agony, Danny Duche|Cage
+Hi I'm Ghost, Strangers|Burning
+Hi I'm Ghost, Strangers, Forgotten Senses, Fabien Darcy|Fire to the Party
+Hi I'm Ghost, Strangers, Ghost!InTheWall|Believe
+Wooli, Calcium|Restraint
+Calcium, LIU KANG, Dekerakt|In My Head (feat. Dekerakt)
+Calcium|FYL
+LAYZ, Calcium|LIGHTS OUT
+Sullivan King, Calcium|Sleep (with Calcium)
+Calcium, STUCA, IFN Akai|Backside
+Calcium, Pi$ces|F.W.Y.S (feat. Pi$ces)
+SampliFire, Calcium|Bonefire
+Dr. Fresch, Calcium|STYLEZ
+K-NINE|BLOCK
+Carbin, K-NINE|GRILL KILL
+K-NINE|HOUNDS
+K-NINE, Rico Act|Cardiac Arrest
+K-NINE|BOUNCE LIKE
+K-NINE|NEW CASTLE
+K-NINE, Automhate|EARTHQUAKE
+K-NINE, LML|DEEPER
+Modestep, Trolley Snatcha, Yellow Claw, Cesqeaux|Sing - Yellow Claw & Cesqeaux Remix
+Modestep, Trolley Snatcha|Sing
+Trolley Snatcha|Make My Whole World
+Chase & Status, Liam Bailey, Trolley Snatcha|Blind Faith - Trolley Snatcha Remix
+Trolley Snatcha|Rocco's Revenge
+Trolley Snatcha|Bae
+FuntCase, Trolley Snatcha|Bad Selection
+Foreign Beggars, Noisia, Trolley Snatcha|Contact - Trolley Snatcha Remix
+Modestep, Trolley Snatcha, SPAG|Sing - Spag Heddy Remix
+Noisestorm|Crab Rave
+Noisestorm|Barracuda
+Noisestorm|This Feeling
+Noisestorm|Breakdown VIP
+Noisestorm|Heist
+Tritonal, Noisestorm|Anchor - Noisestorm Remix
+Noisestorm|Leaving Now
+Noisestorm|Escape
+Dirtyphonics, Sullivan King|Hammer
+Excision, Datsik, Dirtyphonics|Deviance - Dirtyphonics Remix
+Skrillex, Dirtyphonics|Scary Monsters and Nice Sprites - Dirtyphonics Remix
+Dirtyphonics, Sullivan King|Sight Of Your Soul
+Dirtyphonics, IVORY|On Lock
+Zeds Dead, Dirtyphonics, Bright Lights|Where Are You Now
+Dirtyphonics, Circadian|You Want Me
+Dirtyphonics|Moonlight Runners
+Dirtyphonics, Sullivan King|Vantablack
+YOOKiE, Code: Pandorum|BULLS ON PARADE
+Dr Donk, Code: Pandorum|Cabinet Of Curiosities
+GHØSTKID, Code: Pandorum|FØØL - Code:Pandorum Remix
+Code: Pandorum, Kid Bookie|wake up. kill. repeat.
+Code: Pandorum|Calvaire
+Code: Pandorum, Signs of the Swarm|Theriac
+Sadhu, Code: Pandorum|Long Live The King
+Code: Pandorum, Sunborn|The Sun's Domain
+Code: Pandorum, D-Jahsta|Blasphemy
+Code: Pandorum, Mirar|The Burden
+Disinety, DOOMA|SALVATION
+Disinety|DEMON
+Disinety|DREAD & TURMOIL
+Disinety, TABARNAK|Judgement
+Disinety|CITY OF DEATH
+Disinety|LOSE YOU
+Code: Pandorum, Disinety|WORSHIP
+Disinety|ASYLUM
+Disinety, Skxlvtor|THE ANGELS
+Crankdat, Bandlez|Ground Shake
+Bandlez|Space Bubblez
+Bandlez|Straya
+Bandlez, BARELY ALIVE|Meme Graveyard
+Bandlez|Low End Theory
+Bandlez|Scouts Honor
+Bandlez, BARELY ALIVE, Rod Azlan|Weed Haha
+Black Sun Empire, Virus Syndicate, State of Mind, Drumsound, Bassline Smith|Caterpillar - Drumsound & Bassline Smith Remix
+Subtronics, Virus Syndicate|Lullaby
+Killer Hertz, Macky Gee, Virus Syndicate|OH YEAH
+Ray Volpe, Virus Syndicate, Crankdat|Revolution - Crankdat Remix
+Virus Syndicate, Killa Benz|Bad Like We
+BARELY ALIVE, Virus Syndicate|Know About Me
+SampliFire, Nika D|Creep Killa - VIP
+SampliFire, Nika D|Creep Killa
+Nika D, Virus Syndicate|Doors
+Abstrakt Sonance, An-Ten-Nae, Nika D|Bang Bang
+Livsey, Nika D, Virus Syndicate|Redlight
+SampliFire, Nika D, Creeds|Creep Killa - Creeds Remix
+SampliFire, Nika D, INFEKT|Creep Killa - INFEKT Remix
+INFEKT, Nika D|Lights Out
+Franky Nuts, Katie Sky, Nika D, Virus Syndicate|Turn Up The Music
+Excision, Downlink|Robo Kitty
+Excision, Downlink|Existence - VIP
+Excision, Downlink, Space Laces|Destroid 1 Raise Your Fist
+Excision, Downlink|Crowd Control
+Excision, Downlink|Resistance
+Downlink|Bass War
+Excision, Downlink, Space Laces|Destroid 2 Wasteland
+Downlink|Absolute Fire
+Downlink|Mosh Pit
+John Summit, Julia Wolf, Crankdat|WITH ME - Crankdat Remix
+Kaskade, Crankdat|A Little Bit
+Crankdat, NGHTMRE, Duke Deuce|TYPE SH*T
+Flux Pavilion, Crankdat|Bass Cannon (Flux's Version) - Crankdat Remix
+Crankdat|Movement
+Crankdat, SOFI|Whiplash
+Subtronics, Inéz, Crankdat|Eyes Cut Deeper - Crankdat Remix
+Crankdat|STFU
+ISOxo, Syzy, kuru|SSKY
+Ninajirachi, Syzy|Battery Death - Syzy Version
+kimj, Syzy|GET UP! GET DOWN! (EVERYBODYYY)
+Syzy, kmoe|HEART123
+Syzy|Industry Corporate Freak
+Syzy, Olswel|DOPE1
+Syzy|Take my energy!
+Ashelyy, Syzy|DUDUBB00
+Syzy, kmoe|crush - Syzy Remix
+Syzy|ILUUUU
+PhaseOne, Nosphere|Brunt
+Nosphere|RECREATE
+Midnight Tyrannosaurus, Nosphere|Festering Serpent
+Nosphere, TWO KIND|Relapse
+Skrude, Nosphere|Gorgon
+Nosphere|Gaussian Traveler
+Nosphere, TRAWMA|PARALYZER
+Nosphere|DESTROY4
+Nosphere|Death Moon
+Nosphere|POLARYS12
+Zomboy|Lone Wolf
+Zomboy|Build Me Up
+Skrillex, Ragga Twins, Zomboy|Ragga Bomb (with Ragga Twins) - Skrillex & Zomboy Remix
+Zomboy, rx Soul|Born To Survive
+Zomboy|Mind Control
+Zomboy|Emulator
+Zomboy|Doomsday
+DJ Snake, Zomboy|Quiet Storm (with Zomboy)
+Zomboy|Like A Bitch - Extended Mix
+Teminite, Boom Kitty, Waterflame, Autodidactic Studios|Slash Inferno
+Teminite, Boom Kitty, Beat Saber|The Master
+Teminite, MDK|Space Invaders
+Teminite, Nokae|Burn It Down
+Boom Kitty, Teminite|Heave Ho
+Teminite, Boom Kitty, Beat Saber|The Master II: Blades Of Chaos
+Tokyo Machine, Teminite, Boom Kitty|BUSTED
+Exyl, Teminite, Creo|Moai Samurai
+HOL!, Eptic|MALFUNCTION
+Marshmello, Eptic, Juicy J|Hitta
+Dillon Francis, IDK, Eptic|Okay Okay (with Eptic and IDK)
+DJ Snake, Eptic|SouthSide (feat. Eptic)
+Eptic, Space Laces|Crash Out
+Valentino Khan, Eptic, Lil Jon|Bloodbath
+Eptic|OCTANE
+Dirtyphonics, 12th Planet, Julie Hardy, High Maintenance|Freefall (feat. Julie Hardy) - High Maintenance Remix
+12th Planet, Skrillex, Kill The Noise|Burst (feat. Skrillex & Kill the Noise)
+12th Planet|Marine Iguana
+12th Planet, Mikey Ceaser|RVD
+12th Planet|Shipwreck'd
+12th Planet|Swamplex Terrestrial
+12th Planet, BARELY ALIVE, PhaseOne|Bubzstep
+Chibs|GAME OVER
+Bueg, Chibs, Codd Dubz|Fool
+Chibs, Getorix|Portals
+SampliFire, Chibs|Wrong House
+Chibs|Earthworm
+Midnight Tyrannosaurus, Chibs|The Beast King
+THE RESISTANCE, Chibs|T-70 - Chibs REMIX
+Midnight Tyrannosaurus, Chibs|The Lagoon
+Disciple, Rushdown|We Don't Play - Rushdown Remix
+Fox Stevenson|Bruises
+DJ Fresh, Fox Stevenson|Gold Dust - Fox Stevenson Remix
+Fox Stevenson|Dreamland
+Fox Stevenson|Go Like - D&B Remix by Fox Stevenson
+Fox Stevenson|All Eyes On Me
+Fox Stevenson|Don't Care Crown
+Fox Stevenson|Still Here
+Fox Stevenson|Victory Over Truth
+Fox Stevenson|Like That
+Fox Stevenson|That Choice
+Gammer|Heads Will Roll
+Ran-D, Gammer|Zombie - Gammer Flip
+Gammer|Freaks
+Darren Styles, Dougal, Gammer|Party Don't Stop
+AXMO, Gammer, ROBIN WHITE|Angel Eyes
+Tweekacore, Gammer, Da Tweekaz|Sugar, We're Going Down
+Gammer, Dougal|Take It Down
+Dougal, Gammer|Your Love Gets Me High
+Gammer, Dougal|The Tribe
+Gammer, GRAN CHICO MALOSITO|Santa On The Guestlist
+MONSTA X, DJ H.ONE, Justin OH|MAGIC (H.ONE Remix)
+Justin OH|Don't Bring Me Down
+Justin OH, Rogue|Feel Alright
+Justin OH|U&ME
+Justin OH, Delaney Kai|Loving Her Loving U
+Justin OH|Rearview Mirror
+Justin OH, Feint, Mazare|She's A Killer Part 2
+Justin OH, Nitro Fun|Killswitch
+Justin OH, BOTCASH, PRONG|Ghost Of Me
+SPAG|Permanent
+SPAG|Show Me Something
+SLANDER, SPAG, Elle Vee|Running To You
+SPAG|Fuccitup
+SPAG|Love On First Sine
+SPAG|Pink Koeks
+SPAG|The Master - VIP
+Anna Yvette, SPAG|Hide
+Excision, Dion Timmer, SPAG|Home - Spag Heddy Remix
+SPAG|It's Me
+HOL!, IANROCKS|SHE LISTENS TO RIDDIM
+HOL!|BANGA
+HOL!, Waka Flocka Flame|HARD IN DA PAINT
+Subtronics, HOL!|Mind Pluck
+HOL!|VAMPIRE
+HOL!|CHOPPER DUB
+LEVEL UP, Kompany, Bertie Scott|Bury Me Alive
+San Holo, Kompany, Allegra Miles, Underbelly, Au5|SMILING/HIDING
+Crankdat, Kompany, Wooli|Movement - Wooli & Kompany Remix
+Kompany, IVORY, Raxdflipnote|Jackpot
+Kompany, LAYZ|HIT MARKER
+Kompany|Feel It All
+Kompany, SampliFire|Fire Linking Curse
+Adventure Club, Kompany, Sara Benyo|Set Me Free
+Oliverse|Get High
+Oliverse, P Money, Shayan|Inside Out
+Oliverse, MUZZ, Elle Exxe|Unspoken - MUZZ & Oliverse Remix
+Oliverse|Play With Fire
+Oliverse, Elle Exxe|Unspoken
+Oliverse|Need You
+Oliverse|Risk It All
+Oliverse, LAUD|Psycho
+Oliverse|Feed The Fire
+Oliverse|Turbulence
+7 Minutes Dead, Varien|Mirai Sekai Pt.3: Aeon Metropolis
+Orbiter, Stephen Walking, 7 Minutes Dead|We Do
+Orbiter, Stephen Walking, 7 Minutes Dead|Want You
+7 Minutes Dead|SWEET OUTSIDE
+Orbiter, Stephen Walking, 7 Minutes Dead|Discovery
+7 Minutes Dead|The Passing
+Varien, 7 Minutes Dead|Mirai Sekai - Continuous Mix
+7 Minutes Dead, Varien|Mirai Sekai Pt.2: Neo-Tokyo
+7 Minutes Dead|Peacock
+Versa|TIGER 6 XL
+Versa|Dubste Song
+Versa, NIMDA|Territory
+Subtronics, HE$H, Versa|FUNcKED - HE$H x Versa Remix
+Versa, FuntCase|Welcome Tune - FuntCase x Versa DNB VIP
+FuntCase, Versa|Death Stomp
+Versa|Slides
+Versa, TRAWMA|Crush Injury
+Versa|Workplace Hazard
+VGR, Jenny|Jump Up, Super Star!
+VGR|Mii Channel
+VGR, Jenny|Jump Up, Super Star! - Sped Up
+VGR, Nikki-Chi|Ishukan Communication
+VGR|Wii Sports
+Toby Fox, VGR|Death By Glamour - VGR Remix
+VGR, CG5|Fallen Down
+VGR|Wii Shop Channel
+VGR|Giorno's Theme (From "JoJo's Bizarre Adventure")
+Jo Cohen, Whales|We Are
+Whales, Fraxo, Lox Chatterbox|Dead To Me - Slow + Reverb
+Fraxo, Whales, Lox Chatterbox|Dead To Me (Ft. Lox Chatterbox)
+ARMNHMR, Whales, Adalaide Adams|Stay Away
+Whales|Imagination
+Whales|Hands All Over Me
+Whales, Jo Cohen|Love Is Gone
+Jo Cohen, Whales, Lusil|Run Away
+Whales, ggnoaa|Paranoia
+Dabin, Kai Wachi, Lø Spirit|Hollow
+Kai Wachi, Tisoki|FACEDOWN
+Kai Wachi, TheBurntPeanut|BUNGULATOR BASS
+Lø Spirit, Dabin, Kai Wachi|Hollow - Lø's Version
+Kai Wachi|EARTHQUAKE
+Kai Wachi, Dylan Matthew|Run
+Kai Wachi, LEVEL UP|OUT OF MY MIND
+Kai Wachi, Lø Spirit|Happier By Now
+Ray Volpe, Kai Wachi|PAIN
+Laszlo|Fall To Light
+Laszlo|Imaginary Friends
+Laszlo|Supernova
+Laszlo|Here We Are
+Laszlo|Interstellar
+Laszlo|Don't Look Down
+Laszlo|One Step Away
+Laszlo|Airglow
+Laszlo, Richard Caddock|Home
+WRLD, Keepsake, Laszlo|Back to You
+Fred again.., Skepta, PlaqueBoyMax, Denzel Curry, Hanumankind, That Mexican OT, D Double E, LYNY|Victory Lap Five
+LYNY|Section
+Of The Trees, LYNY|Hollow
+LYNY|Disc Jockey
+Tape B, PEEKABOO, LYNY|Like That - Tape B Remix
+LYNY, Big Narstie|Spill
+LYNY, Cozy Kev|Triumph
+LYNY|Step 2 It
+PEEKABOO, LYNY|Bumpin' - LYNY Remix
+NEOTEK, ARCTURA|Feelings
+Oski, ARCTURA|Go My Way
+NEOTEK, ARCTURA|Fire
+DNMO, ARCTURA|Before We Go Down
+REAPER, ARCTURA|STAY ALIVE (feat. The Arcturians)
+Teminite, ARCTURA|Promises
+Axel Boy, ARCTURA|Phases
+Dodge & Fuski, PhaseOne, ARCTURA|Mistakes
+ARCTURA, hayve|Bit By Bit
+Ace Aura|Dune
+Crankdat, Ace Aura|The Feeling
+Ace Aura, Voicians|UMBRA
+Slippy, Ace Aura|Falling For You
+TYNAN, Ace Aura|Stay
+Ace Aura|Desire
+Ace Aura, Subtronics, Cyclops Recordings|Resist
+Ace Aura|Parousia
+Pixel Terror, Ace Aura|Arcadia
+FuntCase, Dani Poppitt|Without
+FuntCase|Exquisite
+FuntCase, Dani Poppitt, GLD|Without - GLD Remix
+FuntCase, Fugzi|Are you MAD?!
+PhaseOne, FuntCase|RUN YOUR MOUTH
+THE RESISTANCE, FuntCase|EVIL EMPIRE - Funtcase REMIX
+Tokyo Machine|PLAY
+Tokyo Machine|ROCK IT
+Tokyo Machine, Weird Genius, Lights|Last Summer
+Tokyo Machine|EPIC
+Tokyo Machine|BUBBLES
+Naeleck, Hige Driver, Tokyo Machine|Virtual Gaming - Tokyo Machine Remix
+Tokyo Machine, The Boys|THE BOYS (Theme Song)
+Tokyo Machine|FLY
+Stabby|Dojo
+Stabby, Tisoki|Samurai
+Stabby|Bring de Bam Bam
+Dyatic, Stabby, Arehlai|Lightkeeper
+Stabby|Maii
+Stabby|Ronin
+Stabby, Chime|Permadeath
+Stabby|Act Two
+Adair, Stabby|Pulse
+Nitro Fun, Trinergy|keygen
+Trinergy, Evilwave|Carnage
+Ace Aura, Trinergy|Self-Love
+Valerie Lighthart, Trinergy|Mean to Me - Trinergy Remix
+Trinergy|Acid Love
+Trinergy|Bye
+Dr. Ozi, Chime, Trinergy|Motion
+Trinergy, Gravity|Oosch
+Pegboard Nerds, Excision, Mayor Apeshit, Trinergy, Tim Ismag|Bring The Madness - Trinergy & Tim Ismag Remix
+AFK, Anna Yvette|Clouds
+SVDDEN DEATH, AFK, Jkyl & Hyde|BZZRK - Jkyl & Hyde Remix
+Carbin, AFK, Cody Ray|Boss (Ft. Cody Ray)
+HOL!, AFK|Critical
+Kai Wachi, Carbin, AFK, Cody Ray|Boss (Kai Wachi Remix)
+Wooli, AFK, Jay Fresh|Wdgaf (Wooli Vip)
+HVDES, AFK|Violence
+SVDDEN DEATH, AFK|BZZRK
+SVDDEN DEATH, AFK|Twilight Reflector - AFK Remix
+Kayzo, AFK|All I Need
+INZO, Carbin|Awaken
+GHENGAR, Carbin|PUSH EM
+Carbin, DirtySnatcha|Supersonic
+Carbin, Bro Safari|R U Ready
+Carbin, hayve, Emily Makis|Murderer
+Carbin|Bad Habit
+Carbin, Typhon|Convulsion
+Out of Townerz, Cody Ray, Mike Styles|Bleu Cheese
+Cody Ray, JPatz|In the Air
+Cody Ray|Pearly Eyes
+Wave Chapelle, Cody Ray|They Left Me
+Cody Ray, Mike Styles|PCH Freestyle
+Cody Ray, Jerome Pawl|YKTD
+Cody Ray|Law of Attracktion
+Cody Ray|Fine
+Cody Ray, Hunt Beats|Up in Smoke
+Cody Ray, Mike Styles|He Say She Say
+iFeature, BeutNoise|can't breathe
+BeutNoise, SEED|Coconut
+Dyatic, BeutNoise|Ravage
+Dyatic, BeutNoise|Body Flicker
+BeutNoise|Monke Rave
+BeutNoise|Percstatement
+Nemexi, BeutNoise|Unexotic Minds
+BeutNoise|Forest Punk
+BeutNoise, SEED|DIGITAL
+BeutNoise|Friction
+Ray Volpe|SONG REQUEST
+Ray Volpe|Throw It Up
+Ray Volpe|Laserbeam
+Ray Volpe, Blanke, ÆON:MODE|Laserbeam - ÆON:MODE Remix
+Ray Volpe|Take Control
+Ray Volpe, Vastive|GET SMACKED
+Mr. Bill, JoeB|Chords 15
+JoeB|Saboteur
+JoeB|feelin' fine
+JoeB|POWER DRIVE
+NITTI, JoeB|Comin For Ya Neck
+JoeB|toxic if swallowed
+JoeB, eliderp|Glo Up
+JoeB, Veksyu|fire hazard
+JoeB|DIAMONDHEAD
+JoeB|SEEING RED
+Ray Volpe, Soltan|Elbow Grease
+Soltan, Dirt Monkey, HU$H|Pressure
+Soltan, PAV4N|No Game
+Datsik, Soltan|No Mind
+Soltan|Tooran
+Zomboy, Soltan|Miles Away - Soltan Remix
+Pegboard Nerds, Quiet Disorder, Soltan|Move That Body - Soltan Remix
+Soltan|Desert Mystery
+Soltan|Gorz
+NGHTMRE, Soltan|Bidar (Awake)
+Sharks|Stargazer
+Sharks|In My Eyes
+Sharks|Life Or Death
+Sharks|watching everything burn right in front of me
+Sharks|Field Of View
+Sharks|Butterflies - VIP
+Sharks|Butterflies
+Sharks|Shiver
+Coki, Leotrix, Flowdan|DIY - Dubstep Mix
+Leotrix|Emoboy303 (SIDE)
+SVDDEN DEATH, Leotrix|Junkworld - Leotrix Remix
+Leotrix|TRIP333
+Leotrix|FAIRY TALE
+Leotrix|Can't Sleep Alone At Night
+Leotrix|Dub For Moving On
+IMANU, The Caracal Project, Leotrix|Gaspin 4 Air
+Leotrix|CLOUDIER
+Tristam, Braken|Frame of Mind
+Tristam|Till It's Over
+Tristam|I Remember
+Tristam|Once Again
+Tristam|Bone Dry
+Kerli, Tristam, Karma Fields|Build The Cities (Empire of Sound)
+Tristam|Follow Me
+Tristam|The Vine
+Braken|To The Stars
+Tristam, Braken|Far Away
+Haywyre, Braken|Reverie
+Braken|Wherever You Go
+Black Tiger Sex Machine, YOOKiE, Doctor P|Lions - Doctor P Remix
+Doctor P|Tetris
+Doctor P|Big Boss
+Doctor P|Sweet Shop
+Doctor P|Won't Let Go
+Doctor P, Eva Simons|Bulletproof
+Doctor P, Adam F, Method Man|The Pit
+Doctor P, KOOLKID|OD
+Example, Doctor P|Last Ones Standing - Doctor P Remix
+Razihel|Love U
+Razihel, Aero Chord|Titans
+Razihel|Bad Boy
+Razihel|Skybreaker
+Razihel, Varien|Toothless Hawkins (And His Robot Jazz Band)
+Razihel, Virtual Riot|One For All, All For One
+Razihel|Children of the Night
+Razihel, FIFI|DÁKITI
+Razihel, TeamMate, Hyper Potions|Legends - Hyper Potions Remix
+TeamMate|Nothing's Ever Over
+TeamMate|I Won't Be Home for Chanukah
+TeamMate|Don't Count Me Out
+TeamMate|We Belong
+TeamMate|Damage
+TeamMate|Until You Find Me
+TeamMate|What You Got
+TeamMate|Goldmine
+TeamMate, Sunset Neon|Into Motion (Sunset Neon Remix)
+TeamMate, Grizfolk|Nothing's Ever Over (Grizfolk Remix)
+Whethan, Flux Pavilion, MAX|Savage (feat. Flux Pavilion & MAX)
+Freestylers, Belle Humble, Flux Pavilion|Cracks - Flux Pavilion Remix
+NGHTMRE, Flux Pavilion|Can't Stop Me Now
+DJ Fresh, Flux Pavilion|Gold Dust - Flux Pavillion Remix
+Ookay, Flux Pavilion|Thief - Flux Pavilion Remix
+Apashe, Flux Pavilion, Joey Valence & Brae|Fracture
+Flux Pavilion, Matthew Koma|Emotional
+Effin, Jkyl & Hyde|Crazy
+Effin|Dreams Come True
+Tape B, Effin|I'll Never Know
+Effin, Anna-Sophia Henry|Painted
+Effin|Divine
+Effin, Tape B|Ups and Downs
+Effin|In The Sky
+Effin|Forever & Always
+Effin|Plus One
+Effin|What's In Your Heart
+Wodd|Riddim Tale
+Wodd|Weird & ODD
+Black Tiger Sex Machine, Wodd|Brainwashed
+Wodd, Usaybflow|A Little Game
+Wodd|Heathens
+Wodd|Lose Your Mind
+Heyz, Wodd|Sexy Back
+Wodd|Radio Disco
+Wodd|Riddim Tale - VIP
+Wodd|With me
+Cev Aura, Autokorekt|Bing Briddim
+Blaize, Autokorekt, Daze OFF|Go Hard
+DirtySnatcha, Autokorekt|Need U
+Autokorekt, Svspkt, RIZ|Who Gives a Damn
+JAYSYX, Autokorekt|Riddim Slut
+Autokorekt, ChemDawg, VersaceSounds|Out Of Service
+Svspkt, Autokorekt|No Joke
+INF1N1TE, Autokorekt|FULL CLIP
+Autokorekt, MISTA J, ikabodVEINS|Gutter Kids
+VersaceSounds, Dom-Dada|INEEDABADDIETOSITONMYFACE
+VersaceSounds|Gimmie
+VersaceSounds|Safe Zone
+VersaceSounds|Circles
+VersaceSounds|WhiteClaws
+VersaceSounds|TBH
+VersaceSounds|Demon
+VersaceSounds|Most Days
+VersaceSounds|The Way It Goes
+AWOLNATION, Feed Me|Sail - Feed Me Remix
+Kill The Noise, Feed Me|I Do Coke
+Feed Me, Crystal Fighters|Love Is All I Got
+Feed Me|Rat Trap
+Feed Me, Tasha Baxter|Strange Behaviour
+Feed Me|High Noon
+Feed Me, Rosie Doonan|Feel Love
+Feed Me|Silicone Lube
+Feed Me|Lonely Mountain
+Seven Lions, Kill The Noise|I Need
+Flux Pavilion, Kill The Noise|Freeway - Flux Pavilion and Kill the Noise Remix
+LSDREAM, Kill The Noise|STINK MODE
+Seven Lions, Tritonal, Kill The Noise, HALIENE|Horizon
+Skrillex, 12th Planet, Kill The Noise|Right on Time
+LSDREAM, Kill The Noise, Bassurgence|STINK MODE - Bassurgence Remix
+SNAILS, Kill The Noise, Sullivan King, Jonah Kay|Shake the Ground
+Kill The Noise, Wooli|Song Of The Year
+Northlane, PhaseOne|Crash & Burn
+Elwood Stray, PhaseOne|Evolve - PhaseOne Remix
+PhaseOne, Polaris|Icarus
+PhaseOne, Kai Wachi|Death Waltz
+PhaseOne, ERRA|World Unknown
+PhaseOne, Fox Lake|Freestyle - PhaseOne Remix
+PhaseOne|Scary Monsters & Nice Sprites (PhaseOne Remake)
+PhaseOne, Make Them Suffer|SOS
+PhaseOne, Micah Martin|Hanging By A Thread
+PhaseOne, Periphery|Digital
+Xilent, Shaz Sparks|Universe
+Xilent|Choose Me II
+Xilent|Boss Wave
+Xilent, Smooth|Free Me - Remix
+Excision, Savvy, Xilent|Sleepless - Xilent Remix
+Cartoon, Jéja, Jüri Pootsmann, Xilent|I Remember U - Xilent Remix
+Xilent, Diamond Eyes|Animation
+Seven Lions, Xilent|The Fall
+Xilent|Particles
+Jack Ü, Skrillex, Diplo, Justin Bieber|Where Are Ü Now (with Justin Bieber)
+J Balvin, Skrillex|In Da Getto
+Skrillex, Damian Marley|Make It Bun Dem
+Skrillex, Sirah|Bangarang (feat. Sirah)
+Benny Benassi, Gary Go, Skrillex|Cinema (feat. Gary Go) - Skrillex Remix
+Tainy, Skrillex, Four Tet, Rauw Alejandro|VOLVER
+Skrillex, Fred again.., Flowdan|Rumble
+Skrillex, Rick Ross|Purple Lamborghini (with Rick Ross)
+Skrillex, Kendrick Lamar|HUMBLE. - SKRILLEX REMIX
+Insan3lik3, Miyoki, Rob Gasser|You Make Me Go
+Insan3lik3|The Other Day
+Insan3lik3|Dat Voices
+Insan3lik3, Throttle|Better Than Expected
+Insan3lik3, Temu|We Are The Robots
+Insan3lik3|Bliss
+Insan3lik3, Jonny Rose|Rescue Me
+Insan3lik3, Richard Caddock|Thunder
+Insan3lik3, Rob Gasser|Open Hour
+sapientdream, Slushii|Past Lives
+sapientdream, Slushii|Past Lives - slowed + reverb
+Slushii, Aviella|All I Need
+Slushii|LUV U NEED U
+sapientdream, Slushii|Past Lives - sped up
+Frankie Pulitzer, Slushii, WHOOkid|Stank Nasty
+Crispy Concords, Slushii|TAKE NOTES
+Slushii, Kaivon|Sober
+sapientdream, Slushii, Ian Asher|Past Lives - Ian Asher Remix
+Slushii, Marshmello|There x2
+Teminite, Evilwave|Rattlesnake
+Evilwave, Antima|Tinnitus
+Evilwave|Berserk
+Evilwave, BLOODSET|DIVINE
+Evilwave|Misery
+Evilwave|It's Wonderful Life
+Evilwave|Faithless
+Evilwave, CADMIUM|Demons Within
+onumi, Sora|ENEMY COMPLEX
+Sora, Canoto|heartsick
+Space Wizard, Sora|Killa
+Sora|where you are
+Sora, beastboi.|protection
+Borgore, Tima Dee, Automhate, beastboi., MAD DUBZ, Sora|Way Up (Automhate x beastboi. x Mad Dubz x Sora Remix)
+Sora|iwannadance
+SweetTooth, Sora, Luna Baby|Digital Gooning (feat. Luna Baby)
+Sharks, Sora|Shadows
+Sora, Astrocyte|trust
+INFEKT, Modal Nodes, roi*|INFECTED - roi* Remix
+Modal Nodes|Delete Him
+Modal Nodes|In The Stars
+INFEKT, Modal Nodes|INFECTED
+INFEKT, Modal Nodes, beastboi.|INFECTED - beastboi. Remix
+Subfiltronik, Bommer, Modal Nodes|Planet Droid - Modal Nodes Remix
+Modal Nodes|Show Me The Way
+Modal Nodes|Alone
+Datsik, Excision|Vindicate
+Datsik, 1000volts, Redman, Jayceeoh|Monster
+Datsik, Snoop Dogg|Smoke Bomb (feat. Snoop Dogg)
+Datsik|Just Saiyan'
+Datsik, Virtual Riot|Warriors of the Night
+Excision, Datsik|Swagga
+Excision, Datsik, Dion Timmer|Harambe
+Excision, Datsik|Deviance
+Antiserum, Mayhem|Trippy
+Antiserum, Mayhem|Hustle
+Bro Safari, Mayhem, Antiserum, MACTurnUp|Breaking In (Ft MACTurnUp) - Bro Safari Remix
+Antiserum|Assassins
+Antiserum, Mayhem|Let's Go
+Excision, Dion Timmer, 12th Planet, Antiserum|Africa - 12th Planet & Antiserum Remix
+SNAILS, Antiserum|Wild
+Antiserum, Tha Trickaz|Boom
+Antiserum, Mayhem|Bangladesh
+DotEXE|Monster (Rework)
+DotEXE|out of my mind
+DotEXE|Hipster Cutthroat
+DotEXE|Battle Cry
+DotEXE|Nothing You Can Do
+DotEXE|the other side
+DotEXE|cloud 9
+DotEXE|Inside Out
+DotEXE|Gibberish
+Marshmello, Bastille|Happier
+Marshmello, Khalid|Silence
+Marshmello, Manuel Turizo|El Merengue
+Marshmello, Jonas Brothers|Leave Before You Love Me
+Marshmello, Anne-Marie|FRIENDS
+Marshmello, Kane Brown|Miles On It
+Fuerza Regida, Marshmello|HARLEY QUINN
+Juice WRLD, Marshmello|Come & Go (with Marshmello)
+Selena Gomez, Marshmello|Wolves
+Marshmello, Kelsea Ballerini|Another Drink
+BLVNKSPVCE|TLM
+SVDDEN DEATH, Hamro, BLVNKSPVCE, Sqishi|Magic Armour - The STOOG3S Remix
+BLVNKSPVCE, Hamro, Sqishi|PUMP IT UP
+BLVNKSPVCE, Sqishi|999 TRASH
+BLVNKSPVCE|JUNKMAN
+Hamro, BLVNKSPVCE, Sqishi|STOOG3S ANTH3M
+BLVNKSPVCE, Hamro, Sqishi|PROPERTY DAMAGE
+BLVNKSPVCE|BURNOUT
+Hamro, BLVNKSPVCE, Sqishi|TORI VEGA
+BLVNKSPVCE|ILLEST
+MUST DIE!, Akeos, Skream, Habstrakt|LOL OK - Habstrakt Remix
+MUST DIE!, Akeos, Skream, Axel Boy|LOL OK - Axel Boy Remix
+Akeos, Ayonikz|Toll Gate
+NIMDA, Akeos|Reasons
+Akeos|So Easy
+MUST DIE!, Akeos, Skream|LOL OK
+Syzy, Akeos|Identity Theft
+SweetTooth, Akeos|Brought Her Back
+WRLD, Savoi|Hang Up
+WRLD, Veronika Redd|Little Too Close
+WRLD|By Design
+Half an Orange, WRLD|Scared
+WRLD|Drift Away
+WRLD, Savoi|Chase It
+WRLD, Laura Brehm|Ocean Blue
+WRLD, Keepsake|Wishful Thinking - 2018
+Half an Orange, WRLD|Buzz Lightyear - WRLD Remix
+WRLD, Colordrive|Awake
+Wenzday, Algo|G Spot
+Aweminus, Algo|Panini Bass
+Algo|Void
+Algo|Bruiser
+GRAVEDGR, Algo|Pharos & Kings
+Algo, L.U.X|Pop The Trunk
+Algo|Cumquat
+Algo|Watch Out
+Algo|Treatment
+Blue Foundation, Zeds Dead|Eyes on Fire - Zeds Dead Remix
+Zeds Dead|One Of These Mornings
+Zeds Dead|Sweet Memories
+Zeds Dead, Dragonette, DNMO|Neck And Neck - DNMO Remix
+Zeds Dead, Twin Shadow, D' Angelo Lacy|Lost You
+Zeds Dead, Subtronics, Tape B|Word Scramble
+Zeds Dead, atlas|Lights Out
+Zeds Dead, Scrufizzer|One Three Nine
+Zeds Dead, GRiZ|Ecstasy Of Soul
+Zeds Dead, Jem Cooke|Out of Time
+Chase & Status, Bou, Flowdan, IRAH, Trigga, Takura|Baddadan (feat. IRAH, Flowdan, Trigga & Takura)
+FISHER, Flowdan|Boost Up
+PEEKABOO, Flowdan, Skrillex, G-REX|BADDERS
+Sammy Virji, Flowdan|Shella Verse
+Sammy Virji, Spice, Flowdan|Match My Mood
+Skrillex, Flowdan, BEAM, PEEKABOO|Hydrate
+Flowdan, Lil Baby, Skrillex|Pepper
+GENESI, Djammin, Flowdan|Red Button
+Flux Pavilion, Franky Nuts|Righteous Valkyrie
+NGHTMRE, Franky Nuts, DeathbyRomy|Torture
+Macky Gee, Franky Nuts|Take Me - Drum & Bass Mix
+RIOT, Franky Nuts|Mercy
+Chime, Franky Nuts, Oliverse|Let Me Go
+Virus Syndicate, Dope D.O.D., Franky Nuts, Harry Shotta, Oneda|SPLAT
+Virtual Riot, Modestep, FRANK ZUMMO, Franky Nuts, Oliverse|This Could Be Us - Franky Nuts & Oliverse Remix
+Franky Nuts|Own It
+Flux Pavilion, GLNNA, Franky Nuts|Somebody Else - Franky Nuts Remix
+YOOKiE, Hekler|Wraith
+Slowboy, Hekler|WRECKLESS
+Hekler, BLVK JVCK|BUMPIN (with BLVK JVCK)
+RIOT, Hekler|Nebula - Hekler Remix
+Hekler, Calcium|Doom
+Hekler, MARAUDA|Buggas
+Hekler, VEXUS, Scarlxrd|CATCH THESE HANDS
+GRAVEDGR, Hekler, Lit Lords|HARD HEADZ
+Hekler|Transparency
+Hekler, Borgore, Smokey|SMACK!
+Gladez|Let You Go
+Doctor P, Gladez|Big Boss - Gladez Remix
+Bobby Blakdout, Gladez, Hekler, Cam'ron|DISRESPECT
+Gladez|Nightrider
+Zomboy, MUST DIE!, Gladez|Revival - Gladez Remix
+TRICKSTAR, Gladez|Left Right
+Gladez, Felmax|Hot Pursuit
+Hekler, Gladez, Calcium|404 - Calcium Remix
+Gladez, Rico Act, Hairitage|Death Kneel
+Black Tiger Sex Machine, Stoned Level|Arise
+Stoned Level|Annihilate
+Stoned Level, Graphyt|Death Zone
+Stoned Level, Future Exit|Dead Walk
+Stoned Level|Light One Up
+Stoned Level|Pain
+$uicideboy$, Getter|Memoirs of a Gorilla
+$uicideboy$, Getter|Champion of Death
+$uicideboy$, Getter|Magazine
+Getter, Oliver Tree|Forget It (feat. Oliver Tree)
+Getter, $uicideboy$|2 High (feat. $uicideboy$)
+Getter, Ghostemane|Hack Slash
+$uicideboy$, Getter|Stop Calling Us Horrorcore
+$uicideboy$, Getter|Goosebumps
+Getter, Joji|On My Way Out
+Getter|Head Splitter
+DMVU|Star Chart
+DMVU|How Far to What
+DMVU, Okaykayo|Like The Wind
+TVBOO, DMVU|Eat My Sass
+DMVU|Kindling
+DMVU, Okaykayo|Long Play
+DMVU|Middle
+DMVU, Okaykayo|City Girl
+DMVU|Sextant
+Papa Khan|Get To U
+Papa Khan|SUFFOCATE
+Papa Khan|Wounds
+Papa Khan|Diary of a poor kid
+Papa Khan|AWOL
+Papa Khan|Self Destruct
+Papa Khan|Say Goodbye
+Papa Khan|I GOT YOU
+Porter Robinson, Frost Children, G Jones|Mona Lisa - Maybe Mashup
+Porter Robinson, G Jones|Russian Roulette - G Jones Remix
+Skrillex, G Jones|DRUIDS
+G Jones, RL Grime|In Your Head - RL Grime Edit
+Ashelyy, G Jones|Hardcore Energy
+G Jones|Everything All at Once
+G Jones, Eprom|1000 Cuts
+G Jones|Which Way
+G Jones, Eprom|R.A.V.E.
+G Jones|In Your Head
+Justin Bieber, TroyBoi|Red Eye (feat. TroyBoi)
+TroyBoi|Do You?
+TroyBoi, Diplo, Nina Sky|Afterhours feat. Diplo & Nina Sky
+Billie Eilish, TroyBoi|MyBoi - TroyBoi Remix
+TroyBoi, Armani White|Shut Shit Down
+TroyBoi|Bellz
+TroyBoi|RAWWW
+TroyBoi|ili
+TroyBoi, Fabian Mazur|Shoulder Lean
+TroyBoi|Say Yeah
+Moore Kismet|FUCKOUTMYFACE!
+midwxst, Moore Kismet|YOUR SOUL
+Moore Kismet, Pauline Herr|You Should Run
+Moore Kismet, WYN|Rumor
+Moore Kismet, Arya|need2know
+Moore Kismet, Chuck Sutton|WHEN I TALK!
+Moore Kismet|PLEASURE
+Moore Kismet|Wasteland
+Moore Kismet|ur such a JERK!
+Tsu Nami, Moore Kismet|eye2eye - Moore Kismet Remix
+WAVEDASH, Madeon, Toro y Moi|All Ur Luv (feat. Toro Y Moi)
+WAVEDASH|Had2Go
+ISOxo, WAVEDASH|OK!OK!OK!
+WAVEDASH, fknsyd|Stallions
+WAVEDASH, James Ivy|Chicago Loop
+SLANDER, WAVEDASH|Move Back
+WAVEDASH|Bang
+WAVEDASH, fknsyd|Status Quo
+WAVEDASH|Void; Reciprocate, Love
+HURTBOX, Aweminus|RUN DAT AGAIN
+SVDDEN DEATH, Aweminus|Mr. Muscles
+Aweminus|Riddim 4 Dummies
+Aweminus, Mighty Duck|Machine Gunner
+PYKE, Aweminus|DEAD FREQUENCY
+Aweminus|Nu Anger
+Aweminus, FIELDZ|Let's Rock
+Aweminus, MAD DUBZ|OPEN UP
+Aweminus|Wonton Bass
+SVDDEN DEATH, Phiso|Nightshade
+Phiso|Jotaro
+SVDDEN DEATH, Phiso|Maze Of Punishment - Phiso Remix
+PhaseOne, Subtronics, Phiso|Demon Hunter - Phiso Remix
+Aweminus, Phiso|Spenk
+Riot Ten, TITUS, Phiso|Bodies (feat. TITUS) - Phiso Remix
+Phiso|Wasteland
+Phiso|Close Combat
+Phiso|Stagger
+Ximm|Anthesis
+Ximm|Never Alone
+PRISM., Aphonic, Astrasm, CUBE, Distayne, INVENTA, Jinsul, KEMARE, Mags, Marcix|HUESHIFT.
+Ximm|Till We Collapse
+PRISM., Aphonic, bobawhale, INVENTA, kyu, Noctane, voka, Ximm|REFRACTIONS.
+Ximm|Glass Lung
+Ximm, qodkoa, Noctane|She's Magic
+Ximm, qodkoa|Missed Me?
+Ximm|Caffeine Rush
+Eptic, UBUR, Neonix|MOON VISION
+SVDDEN DEATH, Neonix|Torsion
+Syzy, Neonix|Get a grip!
+Neonix, Izadi|Translucence - Izadi Remix
+SVDDEN DEATH, Neonix|Comprehension Barrier - Neonix Remix
+Neonix|Goodbye
+Neonix|Blocked
+Akeos, Neonix|G-Notic
+Neonix|Pornograffiti
+Hukae, Latte|Dread
+Hukae|Semi Detached
+Hukae|THAW BASS
+MAD DUBZ, Hukae|GREGGS
+Hukae, beastboi.|58 Tons
+Hukae|Doozy
+Hukae|Queue Tip
+Hukae, Claybrook|PLANET X
+Hukae|Cool Song
+Spass, Blankface|Hi Tek (Blankface 2022 VIP)
+Spass|Playboy
+Aweminus, Spass|Snappyfangles
+Spass|Moon Man
+Spass, BloodThinnerz|Hi Tek - BloodThinnerz Remix
+Spass|Tropical Bass
+Spass, Bukez Finest|Hi Tek - Bukez Finezt Remix
+Bukez Finest, Footsie|STILL
+Bukez Finest, Yoofee|RADIANT DUST
+Bukez Finest|PARTYPEOPLE
+Bukez Finest|Under Control
+Bukez Finest, yunis|GOOD LUCK RUNNING
+Bukez Finest|MY FRIENDS
+Bukez Finest, AD|CROYLIN CHAVZ
+Bukez Finest, Eklipse|FAVORITE FLAVORZ
+Bukez Finest|Critical Mass
+Bukez Finest, Antithesis|GIVE ME THE GUN
+Azabim, Bizo|WARMUP
+Azabim, Glockz, Cybertr0n, Nosphere|Jagerwomb - Nosphere Remix
+Azabim|Club Destroyer
+Azabim|Lilo & Screech
+Azabim|Parasite
+Cybertr0n, Glockz, Azabim, Madcore|Jagerwomb (Remix)
+DIGMA, Azabim|Manda (AZABIM Remix)
+Azabim, Cybertr0n|Mumbo Jumbo
+Azabim|Anglerfish
+Saunter, Glockz|Malware
+Glockz|Catacombs
+Glockz|Mexican Police
+Glockz, IITYX|BLOODY HAMMER
+Madcore, Glockz|Stalingrad
+Glockz|Decadence
+Madcore, Glockz|Arsenal
+Cybertr0n|Cheddar Bob
+Cybertr0n, REEMZ|Imperial
+Chibs, Cybertr0n|Crust And Jelly - Cybertr0n Remix
+Cybertr0n|Owl Adventure
+Cybertr0n|Woo!
+Cybertr0n, TrapWolves|I'm Alright
+Cybertr0n|Wonky Machine`.trim().split('\n').map(l => { const [a, t] = l.split('|'); return { id: null, a, t }; });
+const CHOICES = SONGS.map(s => ({ id: s.id, a: s.a, t: s.t })).concat(DECOYS);
+const INDEX = CHOICES.map(c => ({ key: norm(c.a + ' ' + c.t), t: norm(c.t), c }));
 function closeSugg() { $('sugg').hidden = true; $('guess').setAttribute('aria-expanded', 'false'); sel = -1; matches = []; }
 function hl(text, toks) { let h = esc(text); toks.forEach(t => { if (t.length > 1) h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<b>$1</b>'); }); return h; }
 $('guess').addEventListener('input', () => {
   const q = norm($('guess').value);
   if (q.length < 2) return closeSugg();
   const toks = q.split(' ');
-  matches = INDEX.filter(x => toks.every(t => x.key.includes(t))).slice(0, 8).map(x => x.s);
+  // same order for answers and decoys: title or artist starting with the query first, then A-Z
+  const rank = x => (x.t.startsWith(q) || x.key.startsWith(q) ? 0 : 1);
+  matches = INDEX.filter(x => toks.every(t => x.key.includes(t))).sort((x, y) => rank(x) - rank(y) || x.key.localeCompare(y.key)).slice(0, 8).map(x => x.c);
   if (!matches.length) return closeSugg();
   sel = 0;
   $('sugg').innerHTML = matches.map((s, i) => `<li role="option" data-i="${i}" aria-selected="${i === 0}">${hl(label(s), toks)}</li>`).join('');

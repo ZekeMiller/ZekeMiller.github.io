@@ -19,6 +19,7 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
 - Pools: A = All Timers (Zeke's playlist), D = Dubstep Detective classics, M = More like this, S = SoundCloud cuts.
 - Clips: 1, 2, 4, 7, 11, 16 s; 6 tries. Daily mode uses Spotify songs only; #1 = 2026-11-28, local midnight.
 - If a player does not start within 6 s (e.g. iPhone autoplay rules) it falls back to the song's next source or another song.
+- Guess autocomplete also offers ~1,275 decoys (`DECOYS` in `index.html`): other tracks by the same artists, from their Spotify top tracks (Nov 2026). Decoys are never answers; a decoy by the answer's artist counts as amber. Answers and decoys are sorted the same way so the list does not hint. When adding songs by a new artist, add some of their tracks as decoys too.
 - `songs.csv`: the original Dubstep Detective day list (with YouTube start times). Reference only; the game does not read it.
 
 ## Tuning start times
