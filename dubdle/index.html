@@ -33,7 +33,6 @@ h1 small{font:800 14px/1 Inter,sans-serif;margin-left:8px;vertical-align:middle}
 .tab[aria-pressed=true],.btn.solid{background:var(--ink);color:var(--bg)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--miss);outline-offset:2px}
-.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 0;flex-wrap:wrap;font-size:14px}
 select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;margin-top:16px}
 .cone{width:min(240px,62vw);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;color:var(--cone)}
@@ -114,17 +113,6 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
       <button class="tab" id="tFree" aria-pressed="false">Unlimited</button>
     </div>
   </header>
-  <div class="bar">
-    <label for="pool">Song pool</label>
-    <select id="pool">
-      <option value="all">Everything</option>
-      <option value="A">All Timers</option>
-      <option value="D">Dubstep Detective classics</option>
-      <option value="M">More like this</option>
-      <option value="S">SoundCloud cuts</option>
-    </select>
-    <span id="count"></span>
-  </div>
 
   <div class="stage">
     <button class="cone" id="play" aria-label="Play clip">
@@ -614,12 +602,12 @@ async function loadSong(song) {
 }
 
 // ---------- game state ----------
-let mode = 'daily', pool = 'all', game, engine, sel = -1, matches = [];
+let mode = 'daily', game, engine, sel = -1, matches = [];
 const SHARED_CODE = new URLSearchParams(location.search).get('s');
 const sharedSong = SHARED_CODE ? SONGS.find(s => songCode(s) === SHARED_CODE) : null;
 let badLink = !!SHARED_CODE && !sharedSong;
 if (sharedSong) mode = 'shared';
-function poolSongs(p) { return SONGS.filter(s => (p === 'all' || s.g.includes(p)) && playable(s)); }
+
 function dailySong(n, bump = 0) {
   const list = shuffled(SONGS.filter(s => s.src.some(x => x.startsWith('s:'))), 2026);
   return list[(n - 1 + bump) % list.length];
@@ -633,10 +621,7 @@ async function start() {
   $('reveal').hidden = true; $('next').hidden = mode === 'daily';
   const n = dayNum();
   $('num').textContent = mode === 'daily' ? '#' + n : mode === 'shared' ? 'shared song' : '';
-  document.querySelector('.bar').hidden = mode !== 'free';
-  $('pool').disabled = mode !== 'free';
-  const list = mode === 'free' ? poolSongs(pool) : null;
-  $('count').textContent = mode === 'free' ? list.length + ' songs' : '';
+  const list = mode === 'free' ? SONGS.filter(playable) : null;
   if (mode === 'shared') {
     const saved = store.get('shared:' + SHARED_CODE);
     if (saved && saved.songId === sharedSong.id) game = saved; else newGame(sharedSong, 'shared:' + SHARED_CODE);
@@ -3349,8 +3334,6 @@ document.addEventListener('keydown', e => { if (!TUNE && e.key === ' ' && docume
 function setMode(m) { if (SHARED_CODE) history.replaceState(null, '', location.pathname + location.hash); $('next').textContent = 'Next song'; mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
 $('tDaily').onclick = () => setMode('daily');
 $('tFree').onclick = () => setMode('free');
-$('pool').onchange = () => { pool = $('pool').value; store.set('pool', pool); start(); };
-pool = store.get('pool', 'all'); $('pool').value = pool;
 
 // ---------- tune mode (/dubdle/?tune): set clip starts and sections by ear ----------
 function tune() {
@@ -3400,7 +3383,6 @@ function tune() {
     <label>Scrub plays <select id="tScrub"><option>1</option><option selected>2</option><option>4</option><option>8</option></select> s</label>
   </div>
   <div class="tbar">
-    <select id="tPool" aria-label="Pool"><option value="all">All pools</option><option value="A">All Timers</option><option value="D">Dubstep Detective</option><option value="M">More like this</option><option value="S">SoundCloud cuts</option></select>
     <label><input type="checkbox" id="tHide"> hide ok</label>
     <input id="tFind" placeholder="Search…" aria-label="Search songs">
   </div>
@@ -3417,8 +3399,8 @@ function tune() {
   function summary() { $('tSum').textContent = `${ok.size}/${SONGS.length} ok · ${SONGS.filter(changed).length} changed`; }
   function rows() {
     stopAll(true);
-    const pool = $('tPool').value, q = norm($('tFind').value), hide = $('tHide').checked;
-    $('tList').innerHTML = SONGS.filter(s => (pool === 'all' || s.g.includes(pool)) && (!q || norm(s.a + ' ' + s.t).includes(q)) && !(hide && ok.has(key(s)))).map(s => {
+    const q = norm($('tFind').value), hide = $('tHide').checked;
+    $('tList').innerHTML = SONGS.filter(s => (!q || norm(s.a + ' ' + s.t).includes(q)) && !(hide && ok.has(key(s)))).map(s => {
       const src = s.src[0], c = curStart(s), max = src[0] === 's' ? 29.7 : 400;
       return `<li data-id="${s.id}" class="${ok.has(key(s)) ? 'ok' : ''} ${changed(s) ? 'ch' : ''}">
         <div class="nm"><b>${esc(s.t)}</b> · ${esc(s.a)} <small>${kindOf(src)}</small><button class="btn lk" aria-label="Copy a share link for this song">link</button><label class="ck"><input type="checkbox" class="okb"${ok.has(key(s)) ? ' checked' : ''}> ok</label></div>
@@ -3523,7 +3505,7 @@ function tune() {
     if (!confirm('Clear all changes and ok ticks saved in this browser?')) return;
     for (const k in edits) delete edits[k]; ok.clear(); save(); rows();
   };
-  $('tPool').onchange = rows; $('tHide').onchange = rows; $('tFind').oninput = rows;
+  $('tHide').onchange = rows; $('tFind').oninput = rows;
   rows();
 }
 
