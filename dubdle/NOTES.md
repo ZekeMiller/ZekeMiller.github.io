@@ -16,6 +16,7 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
   - `s:PREVIEW_HASH:TRACK_ID[:START]`: Spotify 30 s preview (p.scdn.co). START = seconds into the preview (default 0).
   - `y:VIDEO_ID:START`: YouTube embed, START = seconds into the video.
   - `c:user/track[:START]`: SoundCloud widget. Default start is 30% into the track (a guess at the drop).
+  - Extra sections: any source can end with `~STEP@FROM-TO` parts, e.g. `y:ID:51~4@47-51~6@120-126`. From clip STEP (1-6) on, FROM-TO (seconds in the track) also plays, in track order; touching sections join. Use it to start on the drop and add the pre-drop sample in front at a later clip, or to unlock a B drop. Works best with YouTube/SoundCloud (full track); Spotify previews are only ~30 s.
 - Pools: A = All Timers (Zeke's playlist), D = Dubstep Detective classics, M = More like this, S = SoundCloud cuts.
 - Clips: 1, 2, 4, 7, 11, 16 s; 6 tries. Daily mode uses Spotify songs only; #1 = 2026-11-28, local midnight.
 - If a player does not start within 6 s (e.g. iPhone autoplay rules) it falls back to the song's next source or another song.
@@ -23,12 +24,14 @@ Working notes for Dubdle (`/dubdle/`). Not published on the site (excluded in `_
 - `songs.csv`: the original Dubstep Detective day list (with YouTube start times). Reference only; the game does not read it.
 
 ## Tuning start times
-- Open `/dubdle/?tune`. Pick a clip length, play each song, fix the start, tick "ok" when it sounds right.
+- Open `/dubdle/?tune`. Per song: "▶ clip" plays exactly what the game plays at the chosen clip step (1-6); the start box sets where clip 1 begins; the lower slider scrubs anywhere in the track and ▶ plays a few seconds from there ("set start" copies that position); "sections" adds `STEP@FROM-TO` parts ("+ here" adds one at the scrub position). Tick "ok" when it sounds right.
+- Rule from Zeke: clip 1 should be the drop itself. An iconic pre-drop sample should not be at the start; add it as a section at a later clip.
 - Changes and ticks are saved in that browser. "Copy changes" gives lines to paste to Claude, who applies them to `RAW`.
 
 ## Clip start history
 - 2026-11-29: 17 Spotify clips moved to the drop by loudness analysis (quiet build then loud hit, start 0.15 s before it): Borg, Quiet Down, Quantum Queso, A Cement Bath, Welcome Tune, YAKZ Riddim, Detonate, Menticide, Death Wish, We Don't Play, Fall Apart, REDLINE, Gassed Up, Amnesia (HOL! Remix), Bass Salt, Disconnected Again, Goin' Ham. Not yet checked by ear.
 - Force Majeure (mix cut): preview is only 15 s and loud from the start; cannot move. Check by ear whether it has the main drop melody.
+- 2026-11-29: Gammer "The Drop": Zeke says the clip was not the drop. The Spotify preview barely reaches it, so YouTube (start 51 s, from Dubstep Detective) now plays first. Not checked by ear.
 - YouTube start times come from Dubstep Detective (hand-picked). SoundCloud starts are untested guesses.
 
 ## Open questions / risks
