@@ -80,7 +80,6 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
 .player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
 .player.unlock{position:static;opacity:1;pointer-events:auto;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px}
 #host{position:relative}
-.sccover{position:absolute;background:var(--ink);color:var(--bg);font:800 15px/1.3 Inter,sans-serif;text-align:center;pointer-events:auto}
 .cover.peek{height:58px;font-size:13px}
 .peekbtn{margin-top:8px;width:100%}
 .cover{position:absolute;left:-2px;right:-2px;top:8px;height:226px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:12px;font:800 16px/1.3 Inter,sans-serif;pointer-events:none}
@@ -169,7 +168,7 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
     <div class="dist" id="dist"></div>
   </section>
 
-  <p class="note">Amber row: right artist, wrong song. A new daily song drops at local midnight. Clips stream from Spotify previews, SoundCloud and YouTube; no audio is hosted here, and every reveal links to the track on its service. Inspired by <a href="https://web.archive.org/web/2022/https://gobui.github.io/dubstepdetective/" rel="noopener">Dubstep Detective</a> by gobui (2022).</p>
+  <p class="note">Amber row: right artist, wrong song. A new daily song drops at local midnight. Clips stream from Spotify previews and YouTube; no audio is hosted here, and every reveal links to the track on its service. Inspired by <a href="https://web.archive.org/web/2022/https://gobui.github.io/dubstepdetective/" rel="noopener">Dubstep Detective</a> by gobui (2022).</p>
 </div>
 
 <script>
@@ -397,12 +396,10 @@ Virtual Riot, Tokyo Machine|STATIC|s:27d9dceca6e0c029c6fd71dc5c7dc409816fb5a3:3p
 Dion Timmer|BE URS|s:b0819758e66c75150bc180042cc35c886a246068:2ySuwNs2HL3YtpeP2P753p|M|pvrcm0
 Code: Pandorum, Disinety|POSSESSOR|s:fde31a39d806fcbe6b9ebea8bcd3cb87b2e72170:20lASoiIzbwMYxchE7oVeS|M|nm9os6
 Kompany|Rapture|s:e53197c6bbf292300561e06bdd43fffa02c594b6:7vtRIoGjWGl49gUSULroi8|M|m5kzax
-MAD DUBZ, Onara|Burial (Bootleg)|c:maddubzmusic/burial-flip|S|ykocda
 MAD DUBZ, Automhate|Harlem Shake (Bootleg)|y:pc0RykP_4Wk|S|1qpcvuz
 MAD DUBZ|Swag Shit|s:e63581546221840dda79624c07d0918308fc699a:42AmF9qQBtsQeAXPQByi5x|S|17ed8vc
 SampliFire, MAD DUBZ|Riddim N Dabs|y:5tVjTUr86qI|S|1e46nzz
 MAD DUBZ, VKTM|Hands Up|y:O5ATbxZJxfI|S|jy4tef
-MAD DUBZ, SVDDEN DEATH|Soul Siphon|c:svddendeath/soulsiphon|S|jxrvik
 Calcium, MAD DUBZ|Bullet Rain (MAD DUBZ Remix)|s:10c77abd500aa2f5352f11e624dabcd1f4ca682a:2fkaODTiFiDTXbSTxGhGpS|S|sddt78
 SVDDEN DEATH, MAD DUBZ|Eidolon Hex (MAD DUBZ Remix)|s:ba86dad9422b19f56cb22570162849fd18d0f4a0:6Xp8AyDCxwcgwrAPKKHwn7|S|uuzbd1
 VKTM, MAD DUBZ|Hear That (Bootleg)|y:ERUaW0P_0cE|S|azbn6j
@@ -423,9 +420,7 @@ HOL!, MAD DUBZ|SOMEWHERE (MAD DUBZ VIP)|y:UpYtdBAs9qM|S|xv5m6w
 Kompany, IVORY, MAD DUBZ|Jackpot (MAD DUBZ Remix)|s:2ca1bc9af5bf4609c367682bc94a20204c0747c2:0z1smBRW0176RCukaWBG8g|S|1ss08vw
 INFEKT, Hamro, Automhate, MAD DUBZ|Da Pit (Automhate & MAD DUBZ Remix)|s:8ed4905439019b9f5246c09981e5326c40c68bf3:0t8E8aKZazThARLXCrr72L|S|15dadrj
 Lyes, Izzy Vadim, Stoned Level|Pressure x Actin Up (Stoned Level Edit)|y:EdhzyMbtU3s|S|fnm5o0
-Izzy Vadim, Stoned Level|Cortex|c:izzyvadim/izzy-vadim-stoned-level-cortex-1|S|3x1t5w
 Izzy Vadim, Stoned Level|Sleep Paralysis (Stoned Level Remix)|y:9GziiFGrAkA|S|1lb1kr6
-Stoned Level, Izzy Vadim|Boot Sequence|c:cyclopsrecs/izzy-vadim-stoned-level-boot|S|1a2tkxu
 Badklaat|Head Crush|s:e043ca6efd95dca491e97da4fc9968569003087b:1WRUaVvTmIU2IZsq1D4Tsd|D|hwr0pc
 Xilent|The Darkness|s:f151c335e63fc9fdb58a5755abcd263b9fb7f3af:5gKsFQEvOKuRVN6WUBlHX1|D|1shwjij
 SPAG|Zoom|s:d7a3c73fe613b737a38349f16e42ef4f3c5687c5:73L8DSHOQImkA98ZkwPF7j|D|18zskp5
@@ -595,22 +590,7 @@ function shuffled(list, seed) { const r = rng(seed), a = list.slice(); for (let 
 const dayNum = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((d - EPOCH) / 864e5) + 1; };
 // phones: show the real player (covered) so a tap inside it can turn sound on
 function askForTap(where, label, kind) {
-  where.querySelectorAll('.cover,.peekbtn,.sccover').forEach(c => c.remove());
-  if (kind === 'SoundCloud') {
-    // SoundCloud's phone overlay: its big "Play on SoundCloud" button opens the app, but
-    // "Listen in browser" (centred, about 125-151 px from the top) plays in the page.
-    // Block every tap except a gap over that link.
-    const g = { top: 121, bottom: 156, w: 160 };
-    const mk = (css, text) => { const d = document.createElement('div'); d.className = 'sccover'; d.style.cssText = css; if (text) d.textContent = text; where.appendChild(d); return d; };
-    const off = 10; // the player's top margin inside #host
-    const parts = [
-      mk(`top:${off - 2}px;height:${g.top + 2}px;left:-2px;right:-2px;display:grid;place-items:center`, 'Tap “Listen in browser” below ↓'),
-      mk(`top:${off + g.bottom}px;height:${220 - g.bottom + 2}px;left:-2px;right:-2px`),
-      mk(`top:${off + g.top}px;height:${g.bottom - g.top}px;left:-2px;width:calc(50% - ${g.w / 2}px + 2px)`),
-      mk(`top:${off + g.top}px;height:${g.bottom - g.top}px;right:-2px;width:calc(50% - ${g.w / 2}px + 2px)`)
-    ];
-    return () => parts.forEach(d => d.remove());
-  }
+  where.querySelectorAll('.cover,.peekbtn').forEach(c => c.remove());
   const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = label;
   const peek = document.createElement('button'); peek.className = 'btn peekbtn'; peek.textContent = 'Still silent? Show the player';
   peek.onclick = () => { cover.classList.add('peek'); cover.textContent = 'Tap the play button below'; peek.remove(); };
@@ -645,41 +625,6 @@ function Spotify(id, track, off = 0) {
     full(tick) { this.play(30, tick, 0); },
     stop() { cancelAnimationFrame(raf); a.ontimeupdate = null; a.pause(); },
     kill() { this.stop(); a.removeAttribute('src'); a.load(); }
-  };
-}
-function SoundCloud(path, offS = null) {
-  const f = document.createElement('iframe');
-  f.className = 'player'; f.allow = 'autoplay'; f.title = 'SoundCloud player';
-  f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/' + path) + '&auto_play=false&visual=false&show_comments=false&buying=false&sharing=false&download=false&show_artwork=false&show_playcount=false&show_user=false';
-  host.appendChild(f);
-  const send = (method, value) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(value === undefined ? { method } : { method, value }), 'https://w.soundcloud.com');
-  let dur = 0, start = 0, s0 = 0, end = 0, onT, playing = false, seeked = false, started = null;
-  let okR, noR; const ready = new Promise((a, b) => { okR = a; noR = b; });
-  const onMsg = e => {
-    if (e.source !== f.contentWindow) return;
-    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-    if (!d || !d.method) return;
-    if (d.method === 'ready') { send('addEventListener', 'playProgress'); send('addEventListener', 'play'); send('addEventListener', 'error'); send('getDuration'); }
-    if (d.method === 'play' && started) { const c = started; started = null; f.classList.remove('unlock'); c(); }
-    if (d.method === 'getDuration' && d.value) { dur = d.value; start = offS != null ? Math.min(offS * 1000, Math.max(0, dur - 1000)) : Math.max(0, Math.min(dur * 0.3, dur - 20000)); okR(); }
-    if (d.method === 'error') noR('soundcloud');
-    if (d.method === 'playProgress' && playing) {
-      const pos = d.value.currentPosition;
-      if (!seeked) { if (Math.abs(pos - s0) > 1500) return; seeked = true; }
-      const el = (pos - s0) / 1000; onT && onT(Math.max(0, el));
-      if (el >= end) { send('pause'); playing = false; onT && onT(end, true); }
-    }
-  };
-  addEventListener('message', onMsg);
-  return {
-    kind: 'SoundCloud', link: 'https://soundcloud.com/' + path, ready, el: f, get startS() { return start / 1000; }, get duration() { return dur / 1000; },
-    // from: seconds into the track (default: the song's start)
-    play(sec, tick, from) { onT = tick; end = sec; s0 = from != null ? from * 1000 : start; seeked = false; playing = true; send('seekTo', s0); send('play'); setTimeout(() => send('seekTo', s0), 150); },
-    full(tick) { f.classList.add('show'); send('seekTo', 0); send('play'); },
-    // phones: show the real player so one tap inside it allows sound; cb runs once it plays
-    unlock(cb) { playing = false; send('pause'); started = cb; f.classList.add('unlock'); },
-    stop() { playing = false; send('pause'); },
-    kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
   };
 }
 function YouTube(id, startS) {
@@ -718,7 +663,6 @@ function YouTube(id, startS) {
 function makeEngine(src) {
   const [k, ...r] = src.split('~')[0].split(':');
   if (k === 's') return Spotify(r[0], r[1], +r[2] || 0);
-  if (k === 'c') { const o = r.length > 1 && /^\d+(\.\d+)?$/.test(r[r.length - 1]) ? +r.pop() : null; return SoundCloud(r.join(':'), o); }
   if (k === 'y') return YouTube(r[0], r[1] != null && r[1] !== '' ? +r[1] : null);
 }
 // Extra sections: a source can end with ~STEP@FROM-TO parts, e.g. "y:ID:51~4@47-51~6@120-126".
@@ -747,7 +691,7 @@ function playSegs(e, segs, tick) {
   next();
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no('timeout'), ms))]);
-// Embedded YouTube/SoundCloud players often refuse to start sound on phones (iPhone needs a tap
+// Embedded YouTube players often refuse to start sound on phones (iPhone needs a tap
 // inside the player). Spotify clips are plain audio, so phones try them first, and a player that
 // failed to start is skipped on this device for 3 days.
 const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -985,7 +929,11 @@ $('submit').onclick = submit;
 // ---------- autocomplete ----------
 // Decoys: other tracks by the same artists (from their Spotify top tracks). They are offered
 // as guesses but are never answers, so the suggestions do not narrow the answer down.
-const DECOYS = `Skrillex, Dj Smokey|ANDY
+const DECOYS = `MAD DUBZ, Onara|Burial (Bootleg)
+MAD DUBZ, SVDDEN DEATH|Soul Siphon
+Izzy Vadim, Stoned Level|Cortex
+Stoned Level, Izzy Vadim|Boot Sequence
+Skrillex, Dj Smokey|ANDY
 Virtual Riot, Pearl Andersson|Lost It
 Pegboard Nerds, Teminite, VGR|Disconnected Again
 Herobust, MARAUDA|WTF - MARAUDA Remix
@@ -3553,7 +3501,7 @@ function tune() {
   for (const k in raw) edits[k] = typeof raw[k] === 'number' ? { s: raw[k], x: null } : raw[k];
   const ok = new Set(store.get('tune:ok', []));
   const save = () => { store.set('tune:starts', edits); store.set('tune:ok', [...ok]); };
-  const kindOf = src => ({ s: 'Spotify', y: 'YouTube', c: 'SoundCloud' }[src[0]]);
+  const kindOf = src => ({ s: 'Spotify', y: 'YouTube' }[src[0]]);
   const isNum = x => /^\d+(\.\d+)?$/.test(x);
   const r1 = x => Math.round(x * 10) / 10;
   const baseOf = src => src.split('~')[0];
@@ -3561,7 +3509,7 @@ function tune() {
     const [k, ...r] = baseOf(src).split(':');
     if (k === 's') return +r[2] || 0;
     if (k === 'y') return r[1] ? +r[1] : null; // YouTube: null = auto (30% in)
-    return r.length > 1 && isNum(r[r.length - 1]) ? +r[r.length - 1] : null; // SoundCloud: null = auto (30% in)
+    return null;
   };
   const xText = src => extras(src).map(x => `${x.step}@${x.from}-${x.to}`).join(', ');
   const parseX = t => {
@@ -3575,7 +3523,7 @@ function tune() {
     if (start == null) b = baseOf(src);
     else if (k === 's') b = ['s', r[0], r[1], start].join(':');
     else if (k === 'y') b = ['y', r[0], start].join(':');
-    else { if (r.length > 1 && isNum(r[r.length - 1])) r.pop(); b = ['c', ...r, start].join(':'); }
+    else b = baseOf(src);
     return [b, ...(parseX(x) || [])].join('~');
   };
   const curStart = s => key(s) in edits && edits[key(s)].s != null ? edits[key(s)].s : baseStart(s.src[0]);
