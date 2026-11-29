@@ -78,6 +78,9 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
 .note{font-size:13px;color:var(--soft);margin-top:18px}
 .note a{color:inherit}
 .player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
+.player.unlock{position:static;opacity:1;pointer-events:auto;width:100%;height:150px;border:0;border-radius:10px;margin-top:10px}
+#host{position:relative}
+.cover{position:absolute;left:-2px;right:-2px;top:8px;bottom:-2px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:12px;font:800 16px/1.3 Inter,sans-serif;pointer-events:none}
 .player.show{position:static;opacity:1;pointer-events:auto;width:100%;height:166px;margin-top:12px;border:0;border-radius:8px}
 @media (max-width:420px){.dock{grid-template-columns:minmax(0,1fr) auto}.dock #submit{grid-column:1/-1}}
 [hidden]{display:none!important}
@@ -134,6 +137,8 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
     <div class="scale" id="scale"></div>
   </div>
 
+  <div id="host"></div>
+
   <ol class="rows" id="rows"></ol>
 
   <div id="dockWrap">
@@ -162,7 +167,6 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
   </section>
 
   <p class="note">Amber row: right artist, wrong song. A new daily song drops at local midnight. Clips stream from Spotify previews, SoundCloud and YouTube; no audio is hosted here, and every reveal links to the track on its service. Inspired by <a href="https://web.archive.org/web/2022/https://gobui.github.io/dubstepdetective/" rel="noopener">Dubstep Detective</a> by gobui (2022).</p>
-  <div id="host"></div>
 </div>
 
 <script>
@@ -623,13 +627,14 @@ function SoundCloud(path, offS = null) {
   f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/' + path) + '&auto_play=false&visual=false&show_comments=false&buying=false&sharing=false&download=false&show_artwork=false&show_playcount=false&show_user=false';
   host.appendChild(f);
   const send = (method, value) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(value === undefined ? { method } : { method, value }), 'https://w.soundcloud.com');
-  let dur = 0, start = 0, s0 = 0, end = 0, onT, playing = false, seeked = false;
+  let dur = 0, start = 0, s0 = 0, end = 0, onT, playing = false, seeked = false, started = null;
   let okR, noR; const ready = new Promise((a, b) => { okR = a; noR = b; });
   const onMsg = e => {
     if (e.source !== f.contentWindow) return;
     let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
     if (!d || !d.method) return;
-    if (d.method === 'ready') { send('addEventListener', 'playProgress'); send('addEventListener', 'error'); send('getDuration'); }
+    if (d.method === 'ready') { send('addEventListener', 'playProgress'); send('addEventListener', 'play'); send('addEventListener', 'error'); send('getDuration'); }
+    if (d.method === 'play' && started) { const c = started; started = null; f.classList.remove('unlock'); c(); }
     if (d.method === 'getDuration' && d.value) { dur = d.value; start = offS != null ? Math.min(offS * 1000, Math.max(0, dur - 1000)) : Math.max(0, Math.min(dur * 0.3, dur - 20000)); okR(); }
     if (d.method === 'error') noR('soundcloud');
     if (d.method === 'playProgress' && playing) {
@@ -645,6 +650,8 @@ function SoundCloud(path, offS = null) {
     // from: seconds into the track (default: the song's start)
     play(sec, tick, from) { onT = tick; end = sec; s0 = from != null ? from * 1000 : start; seeked = false; playing = true; send('seekTo', s0); send('play'); setTimeout(() => send('seekTo', s0), 150); },
     full(tick) { f.classList.add('show'); send('seekTo', 0); send('play'); },
+    // phones: show the real player so one tap inside it allows sound; cb runs once it plays
+    unlock(cb) { started = cb; f.classList.add('unlock'); },
     stop() { playing = false; send('pause'); },
     kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
   };
@@ -655,7 +662,7 @@ function YouTube(id, startS) {
   f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&disablekb=1&playsinline=1&start=${Math.floor(startS)}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
   host.appendChild(f);
   const cmd = (func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-  let end = 0, onT, playing = false, okR, noR, cur = 0, s0 = startS, dur = 0, seeked = false;
+  let end = 0, onT, playing = false, okR, noR, cur = 0, s0 = startS, dur = 0, seeked = false, started = null;
   const ready = new Promise((a, b) => { okR = a; noR = b; });
   const onMsg = e => {
     if (e.source !== f.contentWindow) return;
@@ -663,6 +670,7 @@ function YouTube(id, startS) {
     if (!d) return;
     if (d.event === 'onReady' || d.event === 'initialDelivery') okR();
     if (d.info && d.info.duration) dur = d.info.duration;
+    if (d.info && d.info.playerState === 1 && started) { const c = started; started = null; f.classList.remove('unlock'); c(); }
     if (d.event === 'onError') { ytOK = false; noR('youtube'); }
     if (d.event === 'infoDelivery' && d.info && typeof d.info.currentTime === 'number') {
       cur = d.info.currentTime;
@@ -675,6 +683,7 @@ function YouTube(id, startS) {
     kind: 'YouTube', link: `https://www.youtube.com/watch?v=${id}&t=${startS}s`, ready, el: f, startS, get duration() { return dur; },
     play(sec, tick, from = startS) { onT = tick; end = sec; s0 = from; playing = true; seeked = false; cmd('seekTo', [from, true]); cmd('playVideo'); },
     full() { f.classList.add('show'); f.style.height = '220px'; cmd('playVideo'); },
+    unlock(cb) { started = cb; f.classList.add('unlock'); },
     stop() { playing = false; cmd('pauseVideo'); },
     kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
   };
@@ -830,8 +839,19 @@ function playClip(at = 0) {
   engine.stop();
   let moved = false;
   clearTimeout(stall);
+  const embed = engine.code !== 's' && engine.unlock && !engine.unlocked;
   stall = setTimeout(async () => {
     if (moved || !$('play').classList.contains('on')) return;
+    if (embed && TOUCH) {
+      // phones block sound from embedded players until you tap inside one: show it, covered
+      host.querySelectorAll('.cover').forEach(c => c.remove());
+      const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = 'Tap here to turn on sound for this song';
+      host.appendChild(cover);
+      setStatus('One more tap needed on this phone ↓');
+      const e = engine;
+      e.unlock(() => { cover.remove(); if (engine !== e) return; e.unlocked = true; resetPlayer(); setStatus('Sound is on for this song.'); playClip(at); });
+      return;
+    }
     // clip never started: this player is blocked here, so try the song's next source
     blockKind(engine.code); engine.kill();
     $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z');
@@ -840,7 +860,7 @@ function playClip(at = 0) {
     if (engine) setStatus('Ready. Tap the speaker again.');
     else if (mode === 'daily') setStatus('This clip cannot play on this device. Try Unlimited.');
     else start();
-  }, 6000);
+  }, embed && TOUCH ? 1500 : 6000);
   $('play').classList.add('on'); $('glyph').setAttribute('d', 'M88 86 h8 v28 h-8 Z M104 86 h8 v28 h-8 Z');
   playSegs(engine, trimSegs(clipSegs(engine.src, engine.startS, sec, game.done ? STEPS.length : game.guesses.length + 1), at), (t, end) => {
     if (t > 0.05) moved = true;
@@ -3583,7 +3603,7 @@ function tune() {
           <span class="lb">sections</span>
           <input class="xs" value="${esc(curX(s))}" placeholder="e.g. 4@47-51" aria-label="Extra sections">
           <button class="btn addX" aria-label="Add a section at the scrub position">+ here</button>
-        </div></li>`;
+        </div><div class="slot" style="position:relative"></div></li>`;
     }).join('');
     summary();
   }
@@ -3606,6 +3626,7 @@ function tune() {
     stopAll(true);
     const s = SONGS[+li.dataset.id], pos = li.querySelector('.pos');
     engLi = li; pos.textContent = 'loading…';
+    host = li.querySelector('.slot');
     const e = makeEngine(curSrc(s)); eng = e;
     try { await timeout(e.ready, 9000); } catch { if (eng === e) { e.kill(); eng = null; engLi = null; pos.textContent = 'would not load'; } return null; }
     if (eng !== e) return null;
@@ -3618,7 +3639,15 @@ function tune() {
     const e = await engineFor(li); if (!e) return;
     idle(li); btn.textContent = '■';
     const rg = li.querySelector('.rg'), pos = li.querySelector('.pos');
-    playSegs(e, segsOf(e), (t, end, at) => { if (eng !== e) return; rg.value = at; pos.textContent = at.toFixed(1) + 's'; if (end) idle(li); });
+    let moved = false;
+    playSegs(e, segsOf(e), (t, end, at) => { if (eng !== e) return; if (t > 0.05) moved = true; rg.value = at; pos.textContent = at.toFixed(1) + 's'; if (end) idle(li); });
+    // phones: embedded players need one tap inside them before sound is allowed
+    if (TOUCH && e.unlock && !e.unlocked) setTimeout(() => {
+      if (moved || eng !== e) return;
+      host.querySelectorAll('.cover').forEach(c => c.remove());
+      const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = 'Tap here to turn on sound'; host.appendChild(cover);
+      e.unlock(() => { cover.remove(); e.unlocked = true; if (eng === e) { e.stop(); idle(li); btn.click(); } });
+    }, 1500);
   }
   const playClip = li => { const s = SONGS[+li.dataset.id], step = +$('tStep').value; run(li, li.querySelector('.pl'), e => clipSegs(curSrc(s), curStart(s) ?? e.startS, STEPS[step - 1], step)); };
   const playScrub = li => { const from = +li.querySelector('.rg').value; run(li, li.querySelector('.sc'), () => [{ from, to: from + +$('tScrub').value }]); };
