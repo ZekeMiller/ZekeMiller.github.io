@@ -78,9 +78,11 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
 .note{font-size:13px;color:var(--soft);margin-top:18px}
 .note a{color:inherit}
 .player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
-.player.unlock{position:static;opacity:1;pointer-events:auto;width:100%;height:150px;border:0;border-radius:10px;margin-top:10px}
+.player.unlock{position:static;opacity:1;pointer-events:auto;width:100%;height:220px;border:0;border-radius:10px;margin-top:10px}
 #host{position:relative}
-.cover{position:absolute;left:-2px;right:-2px;top:8px;bottom:-2px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:12px;font:800 16px/1.3 Inter,sans-serif;pointer-events:none}
+.cover.peek{height:58px;font-size:13px}
+.peekbtn{margin-top:8px;width:100%}
+.cover{position:absolute;left:-2px;right:-2px;top:8px;height:226px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:12px;font:800 16px/1.3 Inter,sans-serif;pointer-events:none}
 .player.show{position:static;opacity:1;pointer-events:auto;width:100%;height:166px;margin-top:12px;border:0;border-radius:8px}
 @media (max-width:420px){.dock{grid-template-columns:minmax(0,1fr) auto}.dock #submit{grid-column:1/-1}}
 [hidden]{display:none!important}
@@ -591,6 +593,15 @@ async function shareLink(s, btn, idle) {
 function rng(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
 function shuffled(list, seed) { const r = rng(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const dayNum = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((d - EPOCH) / 864e5) + 1; };
+// phones: show the real player (covered) so a tap inside it can turn sound on
+function askForTap(where, label) {
+  where.querySelectorAll('.cover,.peekbtn').forEach(c => c.remove());
+  const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = label;
+  const peek = document.createElement('button'); peek.className = 'btn peekbtn'; peek.textContent = 'Still silent? Show the player';
+  peek.onclick = () => { cover.classList.add('peek'); cover.textContent = 'Tap the play button below'; peek.remove(); };
+  where.appendChild(cover); where.appendChild(peek);
+  return () => { cover.remove(); peek.remove(); };
+}
 // a song can play here if one of its sources is not blocked on this device
 const playable = s => s.src.some(x => !blocked.has(x[0]) && (x[0] !== 'y' || ytOK));
 let ytOK = location.protocol.startsWith('http');
@@ -659,7 +670,7 @@ function SoundCloud(path, offS = null) {
 function YouTube(id, startS) {
   const f = document.createElement('iframe');
   f.className = 'player'; f.allow = 'autoplay; encrypted-media'; f.title = 'YouTube player';
-  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&disablekb=1&playsinline=1&start=${Math.floor(startS)}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=${TOUCH ? 1 : 0}&disablekb=1&playsinline=1&start=${Math.floor(startS)}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
   host.appendChild(f);
   const cmd = (func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   let end = 0, onT, playing = false, okR, noR, cur = 0, s0 = startS, dur = 0, seeked = false, started = null;
@@ -844,12 +855,10 @@ function playClip(at = 0) {
     if (moved || !$('play').classList.contains('on')) return;
     if (embed && TOUCH) {
       // phones block sound from embedded players until you tap inside one: show it, covered
-      host.querySelectorAll('.cover').forEach(c => c.remove());
-      const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = 'Tap here to turn on sound for this song';
-      host.appendChild(cover);
+      const done = askForTap(host, 'Tap here to turn on sound for this song');
       setStatus('One more tap needed on this phone ↓');
       const e = engine;
-      e.unlock(() => { cover.remove(); if (engine !== e) return; e.unlocked = true; resetPlayer(); setStatus('Sound is on for this song.'); playClip(at); });
+      e.unlock(() => { done(); if (engine !== e) return; e.unlocked = true; resetPlayer(); setStatus('Sound is on for this song.'); playClip(at); });
       return;
     }
     // clip never started: this player is blocked here, so try the song's next source
@@ -3644,9 +3653,8 @@ function tune() {
     // phones: embedded players need one tap inside them before sound is allowed
     if (TOUCH && e.unlock && !e.unlocked) setTimeout(() => {
       if (moved || eng !== e) return;
-      host.querySelectorAll('.cover').forEach(c => c.remove());
-      const cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = 'Tap here to turn on sound'; host.appendChild(cover);
-      e.unlock(() => { cover.remove(); e.unlocked = true; if (eng === e) { e.stop(); idle(li); btn.click(); } });
+      const done = askForTap(host, 'Tap here to turn on sound');
+      e.unlock(() => { done(); e.unlocked = true; if (eng === e) { e.stop(); idle(li); btn.click(); } });
     }, 1500);
   }
   const playClip = li => { const s = SONGS[+li.dataset.id], step = +$('tStep').value; run(li, li.querySelector('.pl'), e => clipSegs(curSrc(s), curStart(s) ?? e.startS, STEPS[step - 1], step)); };
