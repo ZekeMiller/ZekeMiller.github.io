@@ -617,6 +617,7 @@ function newGame(song, key) {
   game = { key, songId: song.id, guesses: [], done: false, won: false };
 }
 async function start() {
+  resetPlayer();
   if (engine) { engine.kill(); engine = null; }
   host.innerHTML = '';
   $('reveal').hidden = true; $('next').hidden = mode === 'daily';
@@ -676,6 +677,13 @@ function render() {
 }
 
 let stall;
+// stop any clip and put the speaker back to its idle state
+function resetPlayer() {
+  clearTimeout(stall);
+  if (engine) engine.stop();
+  $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z');
+  $('fill').style.width = '0';
+}
 function playClip() {
   if (!engine) return;
   const sec = unlocked();
@@ -717,6 +725,7 @@ function judge(text, pick) {
   return 'miss';
 }
 function commit(entry) {
+  resetPlayer();
   game.guesses.push(entry);
   if (entry.r === 'hit') { game.done = true; game.won = true; }
   else if (game.guesses.length >= STEPS.length) game.done = true;
