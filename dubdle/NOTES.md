@@ -61,3 +61,10 @@ Status (280 songs): 190 Spotify only, 11 Spotify + YouTube, 38 YouTube only, 41 
 6. Later: switch the YouTube player to the official IFrame API script for better timing (~0.25 s now); add a link check for removed videos.
 
 Risks: YouTube pre-roll ads (cannot detect in code; prefer SoundCloud or uploads without ads), title on lock screen / media controls, iPhone autoplay rules, YouTube terms want a visible player, removed videos.
+
+## Song list curation (2026-11-29)
+- Rule (Zeke): answers are well-known, tried-and-true songs in the dubstep scene, not deep cuts or short-lived new releases. Zeke's own picks may be newer.
+- Zeke's Spotify playlists (owner zekmllr): Dubstep Detective (6MuCaqGujqFeME4qCLmOtB, "recognizable riddim"; mostly the original site's songs plus his additions), Iconic (7KKTXiWqTVqhxVcWAGtJEy), 2021/2022/2025/2026 Bangers, ear worms, Gamer Bangers (not dubstep). The public Spotify page only shows the first 100 tracks of a playlist.
+- Added 41: 22 from his Dubstep Detective playlist, 7 from 2021-22 Bangers, 4 biggest from 2025 Bangers, 6 ear worms, 3 Modal Nodes (Unnatural, INFECTED, Delete Him). Picked by artist monthly listeners and Spotify top-10 rank plus judgement; this undercounts riddim (small artists with iconic tracks, e.g. Jotaro), so Zeke's playlists override the numbers.
+- Left out on purpose: Headspace, LVL UP, Big Daddy, Luma Drive, leave me alone, Lattice, Chiptune, Ball Licker, Beauty & The Grim, Flatline (small, Zeke OK'd leaving out); Duck Trumpet VIP (original already an answer); most 2025/2026 Bangers (too new; they are decoys).
+- Pending: Jeto "Reaching Out" (no Spotify preview; needs YouTube). "More like this" songs stay as answers (Zeke reviewed them). "Disconnected Again" removed (remake).
