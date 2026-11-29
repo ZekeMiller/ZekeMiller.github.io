@@ -461,7 +461,8 @@ const songCode = s => { let h = 2166136261; for (const ch of norm(s.a + '|' + s.
 const shareUrl = s => location.origin + location.pathname + '?s=' + songCode(s);
 async function shareLink(s, btn, idle) {
   const url = shareUrl(s), text = 'Can you name this tune? 🔊';
-  if (navigator.share) { try { await navigator.share({ title: 'Dubdle', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  // share sheet on phones only; desktop copies the link
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'Dubdle', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); btn.textContent = 'Link copied'; }
   catch { prompt('Copy this link:', url); }
   setTimeout(() => btn.textContent = idle, 1500);
@@ -635,6 +636,8 @@ async function start() {
     let cand = list.filter(s => !seen.includes(s.id)); if (!cand.length) { cand = list; store.set('seen', []); }
     newGame(cand[Math.floor(Math.random() * cand.length)], null);
   }
+  // Unlimited and shared rounds: the address bar holds the song's share link
+  if (!TUNE) history.replaceState(null, '', location.pathname + (mode === 'daily' ? '' : '?s=' + songCode(SONGS[game.songId])));
   render();
   setStatus('Loading clip…'); $('play').disabled = true;
   const song = SONGS[game.songId];
@@ -3331,7 +3334,7 @@ $('guess').addEventListener('blur', () => setTimeout(closeSugg, 150));
 document.addEventListener('keydown', e => { if (!TUNE && e.key === ' ' && document.activeElement !== $('guess') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
 
 // ---------- modes ----------
-function setMode(m) { if (SHARED_CODE) history.replaceState(null, '', location.pathname + location.hash); $('next').textContent = 'Next song'; mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
+function setMode(m) { history.replaceState(null, '', location.pathname); $('next').textContent = 'Next song'; mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
 $('tDaily').onclick = () => setMode('daily');
 $('tFree').onclick = () => setMode('free');
 
