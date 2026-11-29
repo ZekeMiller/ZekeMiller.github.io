@@ -185,7 +185,6 @@ GHENGAR, Izzy Vadim|HOOLIGANS|s:768d9b37b919dbb347dfd44e0185344ee755ec62:0bcoPda
 Eliminate|I'll Be There|s:335850904a9d89e59f0e040ea03c3d42dc15cbb6:0NdebFV5VXfIz30iK8KpyC|A|1b4a1s3
 Virtual Riot, FuntCase|Borg|s:5aaab8cbbd100ed10c072089b279819bf436537c:3pXmEIRFqRBmJUUWT6j1ol:3.3|A|mkq7nr
 Virtual Riot|Warm-Ups|s:86a10380333683b430f411edc320801ff3c3f969:6lhYDFWJgKaaLfGlK2DPo4|A|3dtjp
-Virtual Riot, Pearl Andersson|Lost It|s:c16d5ed4251ef786dbfd14a54310e6bb6e690160:17p9HA5kXZ61LWixubUtUo|A|1wwtv9s
 Leotrix|Reload|s:f397e5acae281667f600cd7837c5f738f5b6e9e5:6FFjFYh28nHkFTEmw6vYn0|A|x8jk4t
 Savant|Prelude|s:2ad8024577786e78d7eb9fb76e6ca73390806788:5JF9YeQA7IHchATD5jInv9|A|5uve3n
 Savant|Sledgehammer|s:9b19deb0ab7c538d6014bb30f511486dbc2d0c49:1VVDN9rP9EpXW5m4M9hLlN|A|1clm9hu
@@ -588,7 +587,8 @@ async function shareLink(s, btn, idle) {
 function rng(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
 function shuffled(list, seed) { const r = rng(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const dayNum = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((d - EPOCH) / 864e5) + 1; };
-const playable = s => s.src.some(x => !x.startsWith('y:')) || ytOK;
+// a song can play here if one of its sources is not blocked on this device
+const playable = s => s.src.some(x => !blocked.has(x[0]) && (x[0] !== 'y' || ytOK));
 let ytOK = location.protocol.startsWith('http');
 
 // ---------- audio engines ----------
@@ -711,9 +711,16 @@ function playSegs(e, segs, tick) {
   next();
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no('timeout'), ms))]);
-const blocked = new Set(); // engine kinds that will not start on this device (e.g. iPhone autoplay rules)
+// Embedded YouTube/SoundCloud players often refuse to start sound on phones (iPhone needs a tap
+// inside the player). Spotify clips are plain audio, so phones try them first, and a player that
+// failed to start is skipped on this device for 3 days.
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const blockedSaved = store.get('blocked', {});
+const blocked = new Set(Object.keys(blockedSaved).filter(k => Date.now() - blockedSaved[k] < 3 * 864e5));
+function blockKind(k) { blocked.add(k); const b = store.get('blocked', {}); b[k] = Date.now(); store.set('blocked', b); }
 async function loadSong(song) {
-  for (const src of song.src) {
+  const order = TOUCH ? [...song.src].sort((a, b) => (b[0] === 's') - (a[0] === 's')) : song.src;
+  for (const src of order) {
     if (src.startsWith('y:') && !ytOK) continue;
     if (blocked.has(src[0])) continue;
     const e = makeEngine(src); e.code = src[0]; e.src = src;
@@ -826,7 +833,7 @@ function playClip(at = 0) {
   stall = setTimeout(async () => {
     if (moved || !$('play').classList.contains('on')) return;
     // clip never started: this player is blocked here, so try the song's next source
-    blocked.add(engine.code); engine.kill();
+    blockKind(engine.code); engine.kill();
     $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z');
     setStatus('That player is blocked on this device. Switching…');
     engine = await loadSong(SONGS[game.songId]);
@@ -933,7 +940,8 @@ $('submit').onclick = submit;
 // ---------- autocomplete ----------
 // Decoys: other tracks by the same artists (from their Spotify top tracks). They are offered
 // as guesses but are never answers, so the suggestions do not narrow the answer down.
-const DECOYS = `Pegboard Nerds, Teminite, VGR|Disconnected Again
+const DECOYS = `Virtual Riot, Pearl Andersson|Lost It
+Pegboard Nerds, Teminite, VGR|Disconnected Again
 Herobust, MARAUDA|WTF - MARAUDA Remix
 SVDDEN DEATH, MARAUDA|PEANUT BUTTER
 MARAUDA|HAZE
