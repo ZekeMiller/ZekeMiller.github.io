@@ -164,6 +164,7 @@ select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:va
     <div class="acts">
       <button class="btn solid" id="full">Play more</button>
       <button class="btn" id="copy">Copy result</button>
+      <button class="btn" id="shareSong">Share song</button>
       <button class="btn" id="next" hidden>Next song</button>
       <a class="btn" id="open" href="#" target="_blank" rel="noopener">Open source</a>
     </div>
@@ -467,6 +468,16 @@ const norm = s => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/\bfeat\.?.*$/, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 const artists = s => s.split(/,|&| x | and /i).map(norm).filter(Boolean);
 const label = s => `${s.a} — ${s.t}`;
+// share links: ?s=CODE, a short hash of artist|title, so the link shows no platform id
+const songCode = s => { let h = 2166136261; for (const ch of norm(s.a + '|' + s.t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const shareUrl = s => location.origin + location.pathname + '?s=' + songCode(s);
+async function shareLink(s, btn, idle) {
+  const url = shareUrl(s), text = 'Can you name this tune? 🔊';
+  if (navigator.share) { try { await navigator.share({ title: 'Dubdle', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); btn.textContent = 'Link copied'; }
+  catch { prompt('Copy this link:', url); }
+  setTimeout(() => btn.textContent = idle, 1500);
+}
 
 // ---------- seeded order ----------
 function rng(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
@@ -604,6 +615,10 @@ async function loadSong(song) {
 
 // ---------- game state ----------
 let mode = 'daily', pool = 'all', game, engine, sel = -1, matches = [];
+const SHARED_CODE = new URLSearchParams(location.search).get('s');
+const sharedSong = SHARED_CODE ? SONGS.find(s => songCode(s) === SHARED_CODE) : null;
+let badLink = !!SHARED_CODE && !sharedSong;
+if (sharedSong) mode = 'shared';
 function poolSongs(p) { return SONGS.filter(s => (p === 'all' || s.g.includes(p)) && playable(s)); }
 function dailySong(n, bump = 0) {
   const list = shuffled(SONGS.filter(s => s.src.some(x => x.startsWith('s:'))), 2026);
@@ -617,12 +632,15 @@ async function start() {
   host.innerHTML = '';
   $('reveal').hidden = true; $('next').hidden = mode === 'daily';
   const n = dayNum();
-  $('num').textContent = mode === 'daily' ? '#' + n : '';
-  document.querySelector('.bar').hidden = mode === 'daily';
-  $('pool').disabled = mode === 'daily';
-  const list = mode === 'daily' ? null : poolSongs(pool);
-  $('count').textContent = mode === 'daily' ? '' : list.length + ' songs';
-  if (mode === 'daily') {
+  $('num').textContent = mode === 'daily' ? '#' + n : mode === 'shared' ? 'shared song' : '';
+  document.querySelector('.bar').hidden = mode !== 'free';
+  $('pool').disabled = mode !== 'free';
+  const list = mode === 'free' ? poolSongs(pool) : null;
+  $('count').textContent = mode === 'free' ? list.length + ' songs' : '';
+  if (mode === 'shared') {
+    const saved = store.get('shared:' + SHARED_CODE);
+    if (saved && saved.songId === sharedSong.id) game = saved; else newGame(sharedSong, 'shared:' + SHARED_CODE);
+  } else if (mode === 'daily') {
     const saved = store.get('day:' + n);
     const bump = store.get('bump:' + n, 0);
     const song = dailySong(n, bump);
@@ -638,10 +656,12 @@ async function start() {
   engine = await loadSong(song);
   if (!engine) {
     if (mode === 'daily') { store.set('bump:' + n, store.get('bump:' + n, 0) + 1); setStatus('That clip would not load. Switching song…'); return setTimeout(start, 900); }
+    if (mode === 'shared') return setStatus('This song will not play on this device. Try Unlimited.');
     setStatus('That clip would not load. Picking another…'); return setTimeout(start, 900);
   }
   $('play').disabled = false;
   setStatus(game.done ? 'Done. Tap the speaker to hear it again.' : `Tap the speaker · ${unlocked()}s unlocked`);
+  if (badLink) { badLink = false; setStatus("That song link didn't match a song, so here is today's."); }
   if (game.done) showReveal();
 }
 const unlocked = () => game.done ? MAX : STEPS[Math.min(game.guesses.length, STEPS.length - 1)];
@@ -750,12 +770,13 @@ function showReveal() {
 }
 $('full').onclick = () => { if (!engine) return; $('play').classList.add('on'); engine.full ? engine.full((t, end) => { $('fill').style.width = Math.min(100, t / 30 * 100) + '%'; if (end) $('play').classList.remove('on'); }) : null; };
 $('copy').onclick = async () => {
-  const txt = `Dubdle ${mode === 'daily' ? '#' + dayNum() : '(unlimited)'} ${game.won ? game.guesses.length : 'X'}/6\n🔊${gridText()}`;
+  const txt = `Dubdle ${mode === 'daily' ? '#' + dayNum() : mode === 'shared' ? '(shared song)' : '(unlimited)'} ${game.won ? game.guesses.length : 'X'}/6\n🔊${gridText()}` + (mode === 'daily' ? '' : '\n' + shareUrl(SONGS[game.songId]));
   try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; }
   catch { const ta = $('shareText'); ta.hidden = false; ta.value = txt; ta.select(); $('copy').textContent = 'Select and copy'; }
   setTimeout(() => $('copy').textContent = 'Copy result', 1500);
 };
-$('next').onclick = start;
+$('next').onclick = () => mode === 'shared' ? setMode('free') : start();
+$('shareSong').onclick = () => shareLink(SONGS[game.songId], $('shareSong'), 'Share song');
 $('skip').onclick = () => { if (game.done) return; engine && engine.stop(); commit({ r: 'skip', text: '' }); };
 function submit() {
   if (game.done) return;
@@ -3325,7 +3346,7 @@ $('guess').addEventListener('blur', () => setTimeout(closeSugg, 150));
 document.addEventListener('keydown', e => { if (!TUNE && e.key === ' ' && document.activeElement !== $('guess') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
 
 // ---------- modes ----------
-function setMode(m) { mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
+function setMode(m) { if (SHARED_CODE) history.replaceState(null, '', location.pathname + location.hash); $('next').textContent = 'Next song'; mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
 $('tDaily').onclick = () => setMode('daily');
 $('tFree').onclick = () => setMode('free');
 $('pool').onchange = () => { pool = $('pool').value; store.set('pool', pool); start(); };
@@ -3400,7 +3421,7 @@ function tune() {
     $('tList').innerHTML = SONGS.filter(s => (pool === 'all' || s.g.includes(pool)) && (!q || norm(s.a + ' ' + s.t).includes(q)) && !(hide && ok.has(key(s)))).map(s => {
       const src = s.src[0], c = curStart(s), max = src[0] === 's' ? 29.7 : 400;
       return `<li data-id="${s.id}" class="${ok.has(key(s)) ? 'ok' : ''} ${changed(s) ? 'ch' : ''}">
-        <div class="nm"><b>${esc(s.t)}</b> · ${esc(s.a)} <small>${kindOf(src)}</small><label class="ck"><input type="checkbox" class="okb"${ok.has(key(s)) ? ' checked' : ''}> ok</label></div>
+        <div class="nm"><b>${esc(s.t)}</b> · ${esc(s.a)} <small>${kindOf(src)}</small><button class="btn lk" aria-label="Copy a share link for this song">link</button><label class="ck"><input type="checkbox" class="okb"${ok.has(key(s)) ? ' checked' : ''}> ok</label></div>
         <div class="ctl">
           <button class="btn solid pl" aria-label="Play the clip">▶ clip</button>
           <span class="lb">start</span>
@@ -3461,6 +3482,7 @@ function tune() {
   $('tList').addEventListener('click', e => {
     const li = e.target.closest('li'); if (!li) return;
     const c = e.target.classList, s = SONGS[+li.dataset.id];
+    if (c.contains('lk')) shareLink(s, e.target, 'link');
     if (c.contains('pl')) playClip(li);
     if (c.contains('sc')) playScrub(li);
     if (e.target.dataset.d) {
@@ -3505,6 +3527,7 @@ function tune() {
   rows();
 }
 
+if (mode === 'shared') { $('tDaily').setAttribute('aria-pressed', 'false'); $('next').textContent = 'Play Unlimited'; }
 if (TUNE) tune(); else start();
 }
 </script>
