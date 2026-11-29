@@ -511,6 +511,16 @@ Space Laces|Hazard Pay|s:8412c31957a31d9ebdc12a17b609cf75d2bac94f:4SLhC2hS9m8fzc
 Subtronics|Bird Phone|s:6ae1d6fab379ea4ba7d2e6a62666097830ebcdeb:7DxoMYqZk3vWFJZ5rX3H4k|A|1e36oii
 Excision, Space Laces|True Killers|s:be48172d5f80afc63e032693c98d823d09926175:1AWhg4oDF4SIERk3KKoZCq|A|ymrtdx
 HOL!, IANROCKS|SHE LISTENS TO RIDDIM|s:3e16008c979fa6127082a5abad507ab416903ad8:1XvfDsyFAQ6JSs8TXqUgDT|A|ukrfig
+PYKE, Bizo|CAPPIN TOY'S|s:2f5c3fe9979da8912eb62075987727a650ec30de:6F2J8K8CxiPzompO1lXoNf:9.8|A|1ay9b4a
+Sharks|Heart Stab|s:fe69bfddaa151d4988a483fa0967c77e47168127:58XeBhj5u4E3Ab3BvVqEdg|A|te8wq1
+Sharks|Inverted Memory|s:3d8f79cf79b74c9610d8958d3d574fa1531652ea:4XOgZZ3y8j8lj685KvHIMX|A|1m51hpz
+Dani Demand|Callback|s:190e6d59a26d72eff6db64b3574bbd01f505c620:5vsYW8wvpFJTH6kQQyn43K|A|334mkh
+Dani Demand, Rocco Bunko|Disguise - VIP|s:cf6070ed68e7f5f9b926c3773d64be023e742307:6xYlwhJ8uKR7wVeADG2kR3|A|1iz0dux
+Dani Demand|German Whisper|s:f264058e3357fceb690dc249db414f73697a28bd:5fNUcPmjIqkMf01FHHu3yu|A|pokasm
+Dani Demand, yonklolz|Something To Focus On|s:d658cf296c59570806b03c1da6bc1feba494e89a:1qtS3aj99vIfxoVJwwNDxK|A|jeo2o4
+Dani Demand|Euphoria|s:51a7445b2f4ca12ced1e511be232dc6a7e217f16:3qcIjteBmoj2QSiJvRilsh|A|l6t9vn
+PYKE, AVADA|GOT THAT|s:26366447257d574b314ac23af331924d8b578a3c:3B8l1NPXMkbtFkUb4oHvke|A|zxzwh2
+PYKE|STUCK IN LIMBO|s:6926c8aac64e890a3a959c70092308792607b26a:0HQbIFyWtOc2aQLRxjngGO:1.0|A|1torgg4
 `;
 const SONGS = RAW.trim().split('\n').map((l, id) => {
   const [a, t, s, g, ids] = l.split('|');
@@ -2748,7 +2758,6 @@ BassTi|Alien Ambush
 PWRLINE, BLOOD PVCT|BAD BLOOD
 Ray Volpe|CRASH OUT
 RIOT|March of the Machine
-Sharks|Heart Stab
 Nght Vision|Get Lit
 PNTHER|Jinxed!
 Morphus|Brute
@@ -3363,7 +3372,6 @@ Smilleyz, SHASHOU|WORK OUT
 Stoned Level, MUERTE|LETHAL STRAIN
 PYKE|HUFFIN FUMES
 PYKE|TAGGERS ANTHEM
-PYKE, Bizo|CAPPIN TOY'S
 Doctor P, Flux Pavilion|Pen Island
 Doctor P, Flux Pavilion|Water
 Skrillex, Dj Smokey|ANDY
@@ -3378,7 +3386,6 @@ NRVE|Scavanger
 NRVE|Take Me Back
 NRVE|Sword Logic - VIP
 INFEKT|PRESSURE
-Sharks|Inverted Memory
 Izzy Vadim|Lost Nation
 MAD DUBZ|FINAL FORM
 Leotrix|EXISTING
@@ -3412,15 +3419,8 @@ Sharks|Face2Face
 Flux Pavilion, Freestylers, Belle Humble|Cracks Begin To Show
 Codd Dubz, NRVE|KING
 LOST FRIEND|WATCH AND SEE
-Dani Demand|Callback
-Dani Demand, Rocco Bunko|Disguise - VIP
-Dani Demand|German Whisper
-Dani Demand, yonklolz|Something To Focus On
-Dani Demand|Euphoria
-PYKE, AVADA|GOT THAT
 PROXXXY|HIGH OCTANE
 GHENGAR, BERNZIKIAL|DEAD LINE
-PYKE|STUCK IN LIMBO
 VKTM|VENOR`.trim().split('\n').map(l => { const [a, t] = l.split('|'); return { id: null, a, t }; });
 const CHOICES = SONGS.map(s => ({ id: s.id, a: s.a, t: s.t })).concat(DECOYS);
 const INDEX = CHOICES.map(c => ({ key: norm(c.a + ' ' + c.t), t: norm(c.t), arts: artists(c.a), c }));
