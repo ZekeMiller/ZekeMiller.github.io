@@ -582,11 +582,15 @@ function Spotify(id, track, off = 0) {
       // some previews are shorter than the longest clip: stop at the end of the audio
       end = Math.min(from + sec, (a.duration || Infinity) - 0.05);
       const p = a.play(); if (p) p.catch(() => {});
-      const loop = () => { onT && onT(a.currentTime - from); if (a.currentTime >= end || a.ended) { a.pause(); onT && onT(sec, true); return; } raf = requestAnimationFrame(loop); };
+      // animation frames pause in background tabs, so 'timeupdate' also checks the end
+      let done = false;
+      const check = () => { if (done) return true; onT && onT(a.currentTime - from); if (a.currentTime >= end || a.ended) { done = true; a.pause(); a.ontimeupdate = null; onT && onT(sec, true); return true; } return false; };
+      const loop = () => { if (!check()) raf = requestAnimationFrame(loop); };
+      a.ontimeupdate = check;
       cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     },
     full(tick) { this.play(30, tick, 0); },
-    stop() { cancelAnimationFrame(raf); a.pause(); },
+    stop() { cancelAnimationFrame(raf); a.ontimeupdate = null; a.pause(); },
     kill() { this.stop(); a.removeAttribute('src'); a.load(); }
   };
 }
@@ -3628,11 +3632,14 @@ function tune() {
     if (!confirm('Clear all changes and ok ticks saved in this browser?')) return;
     for (const k in edits) delete edits[k]; ok.clear(); save(); rows();
   };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
   $('tHide').onchange = rows; $('tFind').oninput = rows;
   rows();
 }
 
 if (mode === 'shared') { $('tDaily').setAttribute('aria-pressed', 'false'); $('next').textContent = 'Play Unlimited'; }
+// leaving the tab stops the clip (background tabs delay timers and player events)
+document.addEventListener('visibilitychange', () => { if (document.hidden && !TUNE) resetPlayer(); });
 if (TUNE) tune(); else start();
 }
 </script>
