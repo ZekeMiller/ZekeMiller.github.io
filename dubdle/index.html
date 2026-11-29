@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Dubdle</title>
+<meta name="description" content="A daily dubstep and riddim guessing game. Hear the clip, name the tune in six tries.">
+<meta property="og:title" content="Dubdle">
+<meta property="og:description" content="Daily dubstep and riddim guessing game. Name the tune in six tries.">
+<meta name="theme-color" content="#c9f02e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c9f02e'/%3E%3Ccircle cx='50' cy='50' r='34' fill='%230b0b0b'/%3E%3Ccircle cx='50' cy='50' r='13' fill='%23c9f02e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a daily bass-music guessing game
+   IDEA a sound-system speaker stack: the cone pumps the clip, the bar is the drop meter
+   PICTURE large subwoofer cone that pulses with playback, above a 16s segmented meter
+   COLOUR acid lime ground, black ink, hot pink for misses, amber for half-right
+   TYPE Bungee display + Inter text
+   LAYOUT one centred column (max 600px): header, cone + meter, guess rows, input dock */
+:root{color-scheme:light dark;--bg:light-dark(#c9f02e,#0d0f0a);--panel:light-dark(#b4db1f,#171b10);--ink:light-dark(#0b0b0b,#e9ffb0);--soft:light-dark(#2b3410,#9fb86a);--cone:light-dark(#0b0b0b,#c9f02e);--coneInk:light-dark(#c9f02e,#0d0f0a);--miss:#ff3d7f;--half:#ffb21e;--hit:light-dark(#0b0b0b,#c9f02e);--line:light-dark(#0b0b0b,#3b4a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:600px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--line);padding-bottom:10px}
+h1{font:400 clamp(34px,8vw,48px)/1 Bungee,Impact,sans-serif;margin:0;letter-spacing:-.01em}
+h1 small{font:800 14px/1 Inter,sans-serif;margin-left:8px;vertical-align:middle}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.btn{font:800 14px/1 Inter,sans-serif;border:3px solid var(--line);background:transparent;color:var(--ink);padding:10px 14px;border-radius:999px;cursor:pointer;min-height:44px}
+.tab[aria-pressed=true],.btn.solid{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--miss);outline-offset:2px}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 0;flex-wrap:wrap;font-size:14px}
+select{font:600 15px Inter,sans-serif;border:3px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;margin-top:16px}
+.cone{width:min(240px,62vw);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;color:var(--cone)}
+.cone svg{width:100%;height:100%;display:block}
+.cone .mid{transform-origin:100px 100px;transition:transform .08s}
+.cone.on .mid{animation:pump .23s ease-in-out infinite alternate}
+@keyframes pump{from{transform:scale(.94)}to{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.cone.on .mid{animation:none}}
+.status{font-weight:600;min-height:1.5em;text-align:center;margin:6px 0 0;font-size:15px}
+.meter{position:relative;width:100%;height:22px;border:3px solid var(--line);border-radius:6px;margin-top:12px;overflow:hidden;background:var(--panel)}
+.meter .unlocked{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:var(--ink);width:0}
+.meter .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--line)}
+.scale{position:relative;width:100%;height:18px;font-size:13px;font-variant-numeric:tabular-nums}
+.scale span{position:absolute;transform:translateX(-50%)}
+.rows{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:6px}
+.rows li{border:3px solid var(--line);border-radius:10px;min-height:46px;padding:9px 12px;display:flex;gap:10px;align-items:center;font-weight:600}
+.rows li .k{font:400 15px Bungee,sans-serif;width:1.6em;flex:none}
+.rows li.miss{background:var(--miss);color:#0b0b0b;border-color:#0b0b0b}
+.rows li.half{background:var(--half);color:#0b0b0b;border-color:#0b0b0b}
+.rows li.skip{opacity:.65;font-style:italic}
+.rows li.hit{background:var(--hit);color:var(--bg)}
+.rows li .t{overflow-wrap:anywhere}
+.dock{position:relative;margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+#guess{font:600 16px Inter,sans-serif;border:3px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:48px;width:100%}
+#guess::placeholder{color:var(--soft)}
+.sugg{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;padding:4px;list-style:none;background:var(--bg);border:3px solid var(--line);border-radius:10px;max-height:300px;overflow:auto;z-index:5}
+.sugg li{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:15px}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--ink);color:var(--bg)}
+.sugg b{font-weight:800}
+.reveal{margin-top:16px;border:3px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.reveal h2{font:400 clamp(22px,5vw,30px)/1.1 Bungee,sans-serif;margin:0}
+.reveal .by{font-weight:800;margin:4px 0 10px}
+.reveal .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reveal a{color:inherit;font-weight:800}
+.grid{font-size:22px;letter-spacing:2px;margin:6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
+.stats b{display:block;font:400 26px Bungee,sans-serif}
+.stats span{font-size:13px}
+.dist{display:grid;gap:4px;margin-top:10px;font-size:13px}
+.dist div{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:6px;align-items:center}
+.dist i{display:block;background:var(--ink);color:var(--bg);font-style:normal;font-weight:800;padding:2px 6px;border-radius:4px;min-width:1.8em;text-align:right}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+.note a{color:inherit}
+.player{position:fixed;left:-9999px;top:0;width:320px;height:200px;opacity:0;pointer-events:none}
+.player.show{position:static;opacity:1;pointer-events:auto;width:100%;height:166px;margin-top:12px;border:0;border-radius:8px}
+@media (max-width:420px){.dock{grid-template-columns:minmax(0,1fr) auto}.dock #submit{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dubdle <small id="num"></small></h1>
+    <div class="tabs" role="group" aria-label="Mode">
+      <button class="tab" id="tDaily" aria-pressed="true">Daily</button>
+      <button class="tab" id="tFree" aria-pressed="false">Unlimited</button>
+    </div>
+  </header>
+  <div class="bar">
+    <label for="pool">Song pool</label>
+    <select id="pool">
+      <option value="all">Everything</option>
+      <option value="A">All Timers</option>
+      <option value="D">Dubstep Detective classics</option>
+      <option value="M">More like this</option>
+      <option value="S">SoundCloud cuts</option>
+    </select>
+    <span id="count"></span>
+  </div>
+
+  <div class="stage">
+    <button class="cone" id="play" aria-label="Play clip">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="96" fill="currentColor"/>
+        <circle cx="100" cy="100" r="86" fill="none" stroke="var(--coneInk)" stroke-width="3"/>
+        <g class="mid">
+          <circle cx="100" cy="100" r="74" fill="var(--coneInk)" opacity=".16"/>
+          <circle cx="100" cy="100" r="62" fill="none" stroke="var(--coneInk)" stroke-width="2" opacity=".5"/>
+          <circle cx="100" cy="100" r="46" fill="none" stroke="var(--coneInk)" stroke-width="2" opacity=".5"/>
+          <circle cx="100" cy="100" r="30" fill="var(--coneInk)"/>
+          <path id="glyph" d="M92 86 L118 100 L92 114 Z" fill="currentColor"/>
+        </g>
+        <g fill="var(--coneInk)"><circle cx="30" cy="30" r="4"/><circle cx="170" cy="30" r="4"/><circle cx="30" cy="170" r="4"/><circle cx="170" cy="170" r="4"/></g>
+      </svg>
+    </button>
+    <p class="status" id="status" aria-live="polite">Loading…</p>
+    <div class="meter" id="meter"><div class="unlocked" id="unl"></div><div class="fill" id="fill"></div></div>
+    <div class="scale" id="scale"></div>
+  </div>
+
+  <ol class="rows" id="rows"></ol>
+
+  <div id="dockWrap">
+    <div class="dock">
+      <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+      <input id="guess" autocomplete="off" spellcheck="false" placeholder="Artist or title…" aria-label="Your guess" role="combobox" aria-controls="sugg" aria-expanded="false">
+      <button class="btn" id="skip">Skip</button>
+      <button class="btn solid" id="submit">Guess</button>
+    </div>
+  </div>
+
+  <section class="reveal" id="reveal" hidden>
+    <h2 id="rTitle"></h2>
+    <div class="by" id="rBy"></div>
+    <div class="grid" id="rGrid"></div>
+    <div class="acts">
+      <button class="btn solid" id="full">Play more</button>
+      <button class="btn" id="copy">Copy result</button>
+      <button class="btn" id="next" hidden>Next song</button>
+      <a class="btn" id="open" href="#" target="_blank" rel="noopener">Open source</a>
+    </div>
+    <textarea id="shareText" readonly rows="2" hidden style="width:100%;margin-top:10px;font:16px Inter,sans-serif;border:3px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px"></textarea>
+    <div class="stats" id="stats"></div>
+    <div class="dist" id="dist"></div>
+  </section>
+
+  <p class="note">Amber row: right artist, wrong song. A new daily song drops at local midnight. Clips stream from Spotify previews, SoundCloud and YouTube; no audio is hosted here, and every reveal links to the track on its service. Inspired by <a href="https://web.archive.org/web/2022/https://gobui.github.io/dubstepdetective/" rel="noopener">Dubstep Detective</a> by gobui (2022).</p>
+  <div id="host"></div>
+</div>
+
+<script>
+{
+const RAW = `Virtual Riot|Dragons|s:5a6fc7e818c256b654e310acc9b4cb24cc4c73e5:2wWWmu0uvJpPozOaginjl8|A
+Noisestorm|Airwaves|s:5fd2619bdd14db485920643c2ea05ab3c3fefa8a:1uSaG36DvLrCK1t35WqLje|A
+Pegboard Nerds|Disconnected|s:7cccec0b45c7b1222c64c30b55e4f97b37399262:118vbJqycPASVgrYnCzb9F|A
+INFEKT|Orgalorg|s:113b0a3b29001458cf938e511118409e5c734865:7qix2JQVlN99wcZHYh9EUG;y:M2_RCYYBn7Q:54|A,D
+Whales|Magic Sauce|s:b4a51c9f7c701ba2d82ece6be8a09cabfe561cb6:4lwbqeiVYuDiNkVMV851aY|A
+Virtual Riot|Touhou Riddim|s:41c6baabf8ae07eb2ddbeb66a78c6d9de471f7d0:0tgDQtFDQD9Q9CdBXO9pln|A
+Leotrix|Sight|s:cd2d31fbb62ae55ecec631755ea34b3af1c36f95:4R7QTISy6maiBTkICzN6xj;y:NxfV5_SycQ4:26|A,D
+Space Laces|Disco Bloodbath|s:23132da23430c697a7e6590943b3cf387e3b4d8f:14H0CMXwtNbLL2C42w293P;y:h6Ne6MtcNdU:77|A,D
+Space Laces|Overdrive|s:853925ccb0b279025e64b3ba7520745a64453087:4I4q9y76MMYLlFtLwTtG2N|A
+Automhate, MAD DUBZ|THE BROTHERS|s:d8be349c4b71c1339a89bf05972b76438306014a:0ompPqcnnOyFlJNRJBmOXA|A
+Virtual Riot|GOAT|s:7ed755815a4d826c397515f232d2370fea55c433:2Ez8VyXtJAb63fEPyQTJxZ|A
+7 Minutes Dead, Emsi|Without Chu|s:652cafb5d08d714d6f5c7d49eafd2f0e4fa936b6:3ZyTo6kNv71EW6AUEdvEAd|A
+LYNY|Rude|s:9956fb84f27bea96e360d5aa3b6688da784e332c:5VaWZlKvl9xzST3lFI3VqD|A
+GHENGAR, Izzy Vadim|HOOLIGANS|s:768d9b37b919dbb347dfd44e0185344ee755ec62:0bcoPdat6SIiixawZvWNws|A
+Eliminate|I'll Be There|s:335850904a9d89e59f0e040ea03c3d42dc15cbb6:0NdebFV5VXfIz30iK8KpyC|A
+Virtual Riot, FuntCase|Borg|s:5aaab8cbbd100ed10c072089b279819bf436537c:3pXmEIRFqRBmJUUWT6j1ol|A
+Virtual Riot|Warm-Ups|s:86a10380333683b430f411edc320801ff3c3f969:6lhYDFWJgKaaLfGlK2DPo4|A
+Virtual Riot, Pearl Andersson|Lost It|s:c16d5ed4251ef786dbfd14a54310e6bb6e690160:17p9HA5kXZ61LWixubUtUo|A
+Leotrix|Reload|s:f397e5acae281667f600cd7837c5f738f5b6e9e5:6FFjFYh28nHkFTEmw6vYn0|A
+Savant|Prelude|s:2ad8024577786e78d7eb9fb76e6ca73390806788:5JF9YeQA7IHchATD5jInv9|A
+Savant|Sledgehammer|s:9b19deb0ab7c538d6014bb30f511486dbc2d0c49:1VVDN9rP9EpXW5m4M9hLlN|A
+Savant|Spider|s:d640dd6540b66f45b7e4932ea2cbb2b7dd59cb72:3i8QyuehwWa0S25uY589z7|A
+Savant|IDGAF|s:fe9b12cfd81318de8f42da6c06786f9a066b277c:4s0RYqPNPdIAL39BRNTb19|A
+Savant|Zealot|s:a144be5ebd33bd93eea1f6a3ee79e9e87cc2d7c4:4HwIVWJLDNymtsx6sSn7yD|A
+SVDDEN DEATH|Comprehension Barrier|s:7456be61f7715a32e1367a3cb03a9991463ffcd1:311YHO61J97y3NEmzgXslq|A
+Wodd, Autokorekt, VersaceSounds|Made In Black|s:35016034ac7688d3eb9eb2e28856ced3a8ec2855:4yUfbi3CXiU6O8SLMdL23M|A
+Justin OH|She's A Killer|s:d998dd690eb89a6f66c686549e15baa348177fda:2u5jETPxY6FHCkZzebMz52|A
+SampliFire|Loki|s:032f3ef21b1adc631a4d77831c7dee3cbf260353:2v5Bo02SIiLgPUkvNjrDXB|A
+SampliFire|Friction|s:e59c004546400d80264a9494f8794cd95dcf0248:1OJHM6F5CSiknysrxbydDi|A
+WRLD|Fighter|s:08555009fd4ee5cc1db06c9d8bb360d656a1aeeb:6qqSEDQFf0bLX1bIBGJKLV|A
+Summer Was Fun|Pick Up The Phone|s:6aeadafd5ba38c798f7c3d9bf188059555384362:0DTfepyIqUq7lk2IQ4Mlj6|A
+Slushii|Emptiness|s:cf091b7a33efdc1f6d72df66761f4575f18a1b92:6DIzGkKZWGXhy089aj71Op|A
+Laszlo|Gravity|s:9d813b4a385aa09dcf38b545804e7fe2d44a46ce:3hXL0SIqbThIMYY5XCQx8U|A
+MUST DIE!|Frequency Knife|s:cf6ae34329d37d66c2bbaef5a5ac977ff85d45c0:66vAC5nNUvYvWlrTmrxhE7|A
+SPAG|Arp Warp|s:196d8f2f03250fc970b1fed4700efc44f68cd665:67UI0cCgn8A9Kh3A4MgiSQ|A
+BLVNKSPVCE|Quiet Down|s:41854d952133edec598dcfc801ae57435ac72e76:6emHjTQnJENYl1QCvxo4AJ|A
+HOL!|SOMEWHERE|s:018eb96d31615656323b70ff731cb638eb03e515:6oxgSEDPnrKvGkNI6NIQqF|A
+Marshmello, HOL!|Movement|s:bec9b1e58b4c0c660a330088e4ce7ed6f895aef7:6cXZ5xkPNb9P5C6Z9564Cx|A
+Subtronics|Quantum Queso|s:42df25e8cf62e51e8d5b663090783c2b6259643c:2z0lSL8A8BOvQweRqcoXaJ|A
+YAKZ|Mana Crypt|s:37f9c21507603d1c6b0f789570b5ea0bee3c8684:4K0BU4ECGRWSKnN5iENZIp|A
+Crankdat|B.T.W. (The Whistle)|s:cfad736ff7bdf98b7d804d06a03f34325488e6c8:2ERXSwA2OOOurhDraYDT39|A
+MUERTE|Cobjaw|s:1416562f1ec5ce59da968ce15da04687c4bde222:1UDumbrmMF5zzkjms0Tbs3|A
+Stoned Level, MUERTE|STONED TO DEATH|s:862a537d05adb6e29e8616558b453087536f4748:7ulclVm11G3BuCdGF8lA2p|A
+MVRDA|Riddim Drama|s:e91b100e9f42b907211ec6e232679e4b88da7f4f:4a5GzYKfxBzViLZ37FDpjx|A
+MUERTE|A Cement Bath|s:4ccb6bd071359e5e673585df74c43104a05340c3:7dVMC4XS7mr3s37pjz8NHy|A
+Versa|Welcome Tune|s:65b37480c062b05f0ae1c6078d83289e179a3ee5:3boavRtR55tvBRkW1TUujy|A,D
+BVSSIC|No Life|s:c3d3f06cbaa1d48a7035cfd012a978a30fcb7e6b:0ISrnGdwYjj7WHDvY2vHDd|A
+YOKED|DEKOY|s:1e34688a5631a9d2fa644387495c69f708920913:03io0puKeLVcVrIchqeLGE|A
+Virtual Riot|CHROMA|s:dcafd50856433881fccf6bf97cd53e601daee188:7xiOCdvjjZ1t4NZk3SjEwN|A,D
+Ace Aura|Rise|s:3eff82e3f2ad0943c67780cdd6c5083bc00359f9:6pwshiiTCXogGuqBVePV1l|A
+Panda Eyes|Colorblind|s:6030c4d03b1ca58cccc83d1222525d09165d3846:1HqlcFPHc4INT94rVbLIFU|A
+Teminite|Ghost Ship|s:baf82fc2395d10eeae0d27abea05c4f34922a02a:6BTOOJcJ8fiSOyXLgRQGgk|A
+Insan3lik3|Bad Pitched|s:01441659f4755e704f3f1e7276a27801c5206ac4:5tN5NpSgrHnsIEW25rZhEG|A
+Tristam, Braken|Flight|s:a45552e085be3bbce127fa0cb6334698a6448759:4Uhty1kvytzqhwoLO2CVoi;y:OVMuwa-HRCQ:56|A,D
+Chibs|Sharingan|s:38e694148706b7c4b395f040cb9397dee3301551:4Dc5E5DD1FNWsvw5i5zFOS|A
+phonon|polyriddim|s:05d75e6480d89e9cc8b8663ab19e34672a638547:4dAQGQETg8n4BKl1ahUHYq;y:uE0YFvInlSY:41|A,D
+YAKZ|Riddim|s:9eb41e7bfb40fb97d1ead6889e49732c87e97051:1fHafKruNH6gGWpATWRflp|A
+Sharks|Take My Time|s:fe7379d9f93af5cb6096caedb201dceafd866fae:7luWBT2WIlI07xfXTyF1AY|A
+Dion Timmer|Panic|s:467a19e55ae1c2edc7baac4472360da5aae8652b:0ZwFco0kcezk15w9eEKBRC|A
+Noisia|Scrapped|s:806d9d1ca67430ec80511349dfb7ce445bf50e35:0jLLRNH1ScvWfP4PmMQTyh|A
+Noisia|Tentacles|s:b75dddca822181df4bf7cbbef54c9a3288ad3897:31uHF6XnKwuOqUzYM6O2CK|A
+Noisia|Diplodocus (Outer Edges Remix)|s:850c4243354e14e6590a21b0a04e28c6a9a54196:3MGlMGScZasnjsUYnoktBm|A
+Razihel, TeamMate|Legends|s:59dadcdb575bcc7e9313f81ade04487ede1e0645:4fFL5ePSIO0ZDXDA8CRSc8|A
+Dubloadz, Crichy Crich, Cookie Monsta|Lost In The Sauce (Cookie Monsta Remix)|s:9357541be797c6c8c05c2b1bf2e2491122743d3a:1HrwIuTJGSItWvEqussOZq|A
+Nosphere|Brig Of Dread|s:f16839904678e331c7f8147804397716c27ada6e:2Q69XdAaDx4r2CdPM5r3V0|A
+Savant|Starfish|s:66cbf63cb79e4a0598c7e116606e5da556a2109f:5BNrXq47pSszQ24aO9Og54|A
+Pegboard Nerds, Miu|Weaponize|s:eb8beaad3b0dca78e364704f361aa6d4e36315c0:1D47Oyf5o5YsiafSPrgtx2|A
+YAKZ, Algo|Designated Dub|s:61e9f5fc2ae6492dca9abbad9ed53a78044cef3c:6uFISPhVG0GTaa5qjyXbve|A
+YAKZ|Deyaktivate|s:d707b62e4a079ee1ddd048974ca95efdae6c4478:3R7l6ujyoNXIs3lA5BhMZq|A
+INFEKT, MAD DUBZ|DROP IT|s:7f14770d936575288d73d4365223c69426009514:3y44OjtOb9qdErpB7Psahs|A
+Panda Eyes, Teminite|Highscore|s:c17f6d381a739090eff642d6facb3c7440263810:2d8sh2lznqIX5Vrcx1iIoN|A
+Modal Nodes|Defeat|s:b5464647ca7c0c74bcf266c4da00ddba6d85c77b:6PjbeginCjODVdkurk5iaF|A
+INFEKT|PLAY IT TWICE|s:b0a6eb2fd82c18741ac949d810750898b5b80f55:3WnvKdfNrpG7gZhTFRka4I|A
+Savant|Splinter|s:7b4ba64312c951bd23c9dd2440de7028f49b9b3a:23czDE4wfrz6QaiG69mMee|A
+Ray Volpe, Virtual Riot|WHAT'S UP|s:ef497af9d9a423da19753a21d66f63b3bf6ddd99:43umEyn7ootW9WuMqzV3AF|A
+Eptic, HOL!|Detonate|s:4867109e1c4ceef2d51780946dd14068cebce012:5RALPgL6p9Q52K5kjpuUt6|A
+Eptic, LYNY|Light Up|s:32d68e770b555f212478e199e9a2f0c139831e39:3iRWQOoxOS1XX0Y8b9e9km|A
+HOL!|BOSS FIGHT|s:79474bf617bda88ff587107f7e3250afdbbb1d99:4LLfFnU48vESdgSHR7WeqR|A
+BeutNoise|Embrace|s:f9c45bf2830a9fbe42b15a46360eef110a2bc36e:41509kYcCc1PuqDAaWIWzc|A
+SampliFire, YAKZ|Menticide|s:70d83384b560110872ad4041a50f788113395ef5:6QBas9Q5mVL1x4bt2EoJGl|A
+SampliFire|Soul|s:ff3ea6cf4b66b2bf0901b3940d4e07a4996c13a3:1C7alTEZl1AhDz4GpSxrzB|A
+DVEIGHT, MOB|Devil Tech|s:86090e3a3bc39c4ac326c8ee5cf2dfa95b0f1cf6:07HIQEbOnStdRsuahaesaC|A
+BARELY ALIVE|Wompum VIP|s:56fe2a5f54693cd94a2fd611ce96f34fa616358f:1N0k3jzMiHB8hUd6z5zDLY|A
+BARELY ALIVE, Virtual Riot|Basement Dwellers VIP|s:b3da098b4642490a96acb905ece715c892230e5b:4EoqYVnyo51eObLx8WsS7R|A
+BARELY ALIVE, Virtual Riot|Basement Dwellers|s:9758de9b063f80881a005f7c0f6a7cebe18864ae:586808josoG1wZM84nMv39|A
+BARELY ALIVE|Odyssey VIP|s:047cbbb319d1147e78a33d9152b1ea6c45015acf:0e5fRvipOUMMZzkmIOfZFH|A
+BARELY ALIVE|Devil's Tower|s:7dc279e92e8efb1d7e44ae2281a38cfdca581c1b:5VpTTLseeJwvu6zdXjs2W4|A
+BARELY ALIVE|Let It Spin|s:c6bcd49dd786319b8a159977794094da70e3979b:7ed4tW9BkcqfingbiIgSl0|A
+BARELY ALIVE|Computer Love|s:faa274c02a8a4a0e7a32f7ca7a695b892ecbd864:3uNmAHV9JEzyD0GMNfHei2|A
+BARELY ALIVE, Crichy Crich, MVRDA|Bloodshed|s:7f65f43df0eceda803b84ecd6bd222f5cb99c0e8:0N8SETeCskjH3ueNT0jhv3|A
+MVRDA|Morse Code|s:349626092bb39bd8aad8755320725107e7a02d1b:3BPjvb9ExhWQWjF16EzpZV|A
+Subtronics, Akeos|Discotek|s:183b803b87e03608821bedadaf656398e43e9440:6f8TI0QPe0oseC8zaZCrZJ|A
+Subtronics, Midnight Tyrannosaurus|Step Aside|s:91932ac64b85cc610aee27c602376aa0a5d7920d:6JZcYmtHCnEEIyENCDNgRd|A
+Subtronics|Death Wish|s:3bc3ff03215a5cdb2ddcd25d810e8bb3c67d791a:13njAmmtaZ35Hifrs3Mglg|A
+Sora|Iris|s:aec703f9e251fdf8bf9bdb768c8341424a561fb8:6PC2TeqsipGfTBuBKBMNdH|A
+SampliFire, Evilnoiz|Helheim|s:2558116633251c8b8877dd2ecc0b2acf887f81a7:0KEMHOgOtvvbhJK2lDqyp7|A
+INFEKT|Goofball|s:5410dcfb0958e8166cac4f4fe89a153d6f0d46db:1U0364qdTLQD4dBUuMYSls|A
+INFEKT|Looney Tune|s:4a50be0d9850b575541fc1df14df089f55d186e9:4zH1cGtbpmvD0QCVIyg9oN|A
+Automhate|Bring The Funk|s:ee7425d9ebf58d72b8201a5a8a2ea9aea70337ba:5cgO6wwBn9bpXQ517cumhQ|A
+Stoned Level, Izzy Vadim|Shinobi|s:57fea11c7803ed43d4fe84ece4f9a7e8730dee3e:7gtK2rMsDMqSUFN9AuRftU|A
+MUST DIE!|CHAOS|s:7c10b3c054c09b6f16bd82f0ed99eeab3407425f:2mEAc3LsnqpdKYcG9JDC9t;y:LplkeM206Xs:43|D
+Knife Party|Centipede|s:a0ee99c887d09e540d47ff407bb6a3a03f8b6496:0u2AIKDVafHwCFQ9LDnqxH;y:CSemARaqGqE:81|D
+Gammer|The Drop|s:209f69e942573b4c6f40e95c69240e24bd6fc8dd:2sEeRKHVONJGERCwKCW2ix;y:VG8hI_5R2tw:51|D
+MARAUDA|Death Pit|s:f32a4cd1d5d16c82b8cc3e8fd8b16f00f3f8df5f:5fbVrSxxNTwMGkHu1CZXXY;y:wqEyheZYTwc:26|D
+Eliminate, Shaquille O'Neal|Tear It Up|s:994002947092b4bfdcc8a245c6d4d0a251f987db:08xW6It0k2mjTq5LvGeTGK;y:GKUnYQQgwLA:56|D
+Soltan|Sahara|s:6fb0ba5d6117d862fce9c99fac7a5ec5b63cc0fe:5CwLni9QDW1otAu8gytLMq;y:R98zyMpjGZQ:64|D
+SVDDEN DEATH|Behemoth|s:c002f77979ad7cd74d0bfb682462ddf56c55b4e9:4o7Rszx7VVCzrCr1RPlPot|D
+Disciple, 12th Planet, Bandlez, Chibs, Dirtyphonics, Dodge & Fuski, Fox Stevenson, INFEKT, Modestep, MVRDA|We Don't Play|s:e961ba6da785733974e5f0d65e1dda0610e45d59:2nSvBHxMZz5buzG93DM2xr|D
+Ray Volpe|Battle Of The Bros|s:ac60b3842fa325692326fd6d70f0f62b6259c64b:5NyWkSZGjDZhccNN7lhosH|D
+Aweminus|Sea Shanty|y:a2Mfro50Fps:51|D
+SVDDEN DEATH|Rise|y:sp82Dj_eI4E:27|D
+Getter|Inhalant Abuse|y:Dk71nmMHrmc:37|D
+Papa Khan|Rain|y:T3byauqDrOE:38|D
+G-REX, PEEKABOO|Babatunde|y:sgJS4sbcYiM:53|D
+Ximm|False|y:diNHbXWGp8I:41|D
+Pegboard Nerds|Self Destruct|y:lWDnwTsdtaw:55|D
+Spass|Hi Tek|y:tE0jQmCSQlA:27|D
+Akeos, Jub|Duel|y:cnoUVG86suQ:26|D
+Bukez Finest|Duck Trumpet|y:42CKIf0ikP8:27|D
+Zomboy|Like A Bitch|y:kod5PkTm_ts:25|D
+BARELY ALIVE|Wompum|y:SO2HF1LQ5ZM:25|D
+BLVNKSPVCE|Beepy Boop Song|y:Ufr0CfhO_TM:27|D
+Subfiltronik|Passout|y:HkMep2LkFLs:27|D
+Hukae|Dirty Talk|y:fdPSjrHGiFQ:26|D
+GRiZ, Subtronics|Griztronics|y:SodDWXUtTT4:41|D
+Virtual Riot, Virus Syndicate|Show Up|y:xOss4Kc8-nc:64|D
+Moore Kismet, Tasha Baxter|Call of the Unicorn|y:QfljR1xHKeM:64|D
+Azabim, Cybertr0n, Glockz|Jagerwomb|y:HLQefc_AGNE:27|D
+Leotrix|Hive Bounce|y:3ajIOKJgT2g:34|D
+Herobust|WTF|y:puk5r9b0Gjs:101|D
+DMVU|BLOCCD|y:5160JYgtxiY:54|D
+Ace Aura, Skybreak, Sharks|Another Heart|y:ylPKKvqg_NY:63|D
+G Jones|Fuck What You Heard|y:_f_eUt8Fi-U:52|D
+Automhate|MOORG|y:9UAY_426g1o:132|D
+Fox Stevenson|Miss You|y:-VJFIlQ_x8A:51|D
+Bommer, Crowell|Yasou|y:Fl6viIH4UzY:27|D
+Phiso|Pattern Screamer|y:pUVXVjVHMYY:44|D
+Chime|Phototropic|y:71AMtQLi-74:76|D
+WAVEDASH|Dummo Loop|y:wjK9iudUaAc:28|D
+TroyBoi, Skrillex|WARLORDZ|y:5_Bn7j-H2Eg:26|D
+Veer|Jerk Off|y:D9yAmKblAOk:32|D
+Oolacile|Riddim Girl|y:EujP8OKuJP8:102|D
+Au5|Cryptochrome|y:fmWrHUXkgJM:62|D
+BARELY ALIVE, Nyptane, XO ELIZA|Electric Lady|y:J4xiIyvcuPU:66|D
+Neonix|Spacewalk|y:1Es6HqK_160:27|D
+Dirt Monkey|Lift Off|y:0gr20tdwgYI:51|D
+Trinergy|Romantic Story|y:_VOnExrL5ds:53|D
+Datsik, Virtual Riot|Nasty|s:a44483f6e717f5a44177c09e6e8f89153a11e717:6Rxa3iS3kpo9iTHg97Vxo3|M
+Flux Pavilion|Bass Cannon|s:9aa24a12176065f22e37bc466685ad8123e41258:4u3a1nylBxY8siO7Os4t22|M
+Sullivan King, Excision|Fall Apart|s:6c22e3d8bc1d9e67da8aedd5a21e0f730fd60746:0o4nOUsrcHCKMu74kUlxDS|M
+Zomboy|Dead Man Walking|s:a7011942fda3cc519055dabab7823df37e94d8a7:343NcytC53quQNjYR6CMCe|M
+Ray Volpe|HAPPY SONG|s:487275b3bfba3d90094ed9ff50e94ee129d9fc02:4nCW3tSl82LPbmrrwYpF4b|M
+Ray Volpe|SEE YOU DROP|s:83ab2bb49d907ed66f5c86dd4e54fb36a1eb343e:7hBUvEg6V9TQPZgLie2krb|M
+Teminite, ARCTURA|Bring Me To Life|s:8544968a70aba5faf47dff9393bc4f368648ba55:3jjQLvYVg2HBGqv86VBxKB|M
+Eptic, MARAUDA|Wall Of Death|s:c5e0615c964cc67092a5f8f73314ae2f5a66271d:2g1ZKcR6cd2lmWOelkR9b1|M
+MARAUDA|REALM OF THE DAMNED|s:53f74d3005e1579071c004a9c275a2890d969b29:00H5Hj6Ld8ruS5LXotfS7S|M
+MUST DIE!|BLISS 2K|s:10cc4e3232f5596109251b136c15072fd049ea5f:1Emp3xfmcBxcFt8n4srZtr|M
+Subtronics|Omnidirectional|s:ca4dd5d2c62709249e9e007719345e490fcc91f5:3Uadv5DQG3qXZ1jFYIQBVT|M
+MARAUDA|RETRIBUTION|s:d7c937e17299bb2c8a7121019b6d3101f163ac6e:2LCsD90MBa6M4MD5W4ztZs|M
+Eptic|Jurassic|s:ea12473362d47241940cde57352ae3259b1c6622:5vsCTgWs4UcqAYtSZtRXdL|M
+Teminite|Raise The Black Flag|s:bddb35d3d38540d4a87b5475bd75fe959b250e78:61orDs0DfkpZ50eqcca80m|M
+Disciple|Get Lemon|s:70751fae0c684492207ea2d860965fc9d2dfaac5:6ltB18QeGtSeiE0zrR1z8p|M
+PhaseOne|Inevitable Outcome|s:1a1831017b72403342090aaa2b7c35d819b2e8f0:6iMAY70a8jzTLqnWZkLhBL|M
+Disciple, SampliFire, Modestep, Eliminate, BARELY ALIVE, 12th Planet, Oliverse, Virtual Riot, Bandlez, Dirtyphonics|How We Roll|s:2a4570b812bb587215f3f9e29a284481c1edf998:3M8gHbzXAUMlAsKGeRaeWg|M
+phonon|polyriddim VIP|s:0b4ccc9642a484a6e44ebab3bd9a49917c9a92b4:08JR5JeALX7Eh3vKyfWkXn|M
+Evilwave, Teminite|Mutant|s:e68ef858e769d80d4f34ad09444ccbfaf01f0615:6P5wG3nYloIfeh2lCRvfML|M
+Modestep|Show Me A Sign|s:0063eeb1dcf11397529ca010cb87290afa9286c3:0B7nhgGrZSet0KDOP3H1zg|M
+Dirtyphonics|Rise From The Dead|s:3db1b3767aaa847aad99e727498f9794c32f8681:1zbVxl1qxhJgoEOyvXDb98|M
+Virtual Riot|Pray For Riddim VIP|s:d276ae1d1269bbbf17a274f7c310f26adf95030b:7eAsZXcKoXG2u4ONQslUb1|M
+BARELY ALIVE, Fox Stevenson|Here We Go|s:bc540e244c9a2bc5548400797881118a43dabbb7:7g4oUED7wijOsu8jdQhotq|M
+12th Planet, BARELY ALIVE, PhaseOne|Send It|s:5ac54dd6c8a40f47442b9efa077dd017c7fb4570:5Nz2BnJroLw1HPDeynxWGx|M
+SVDDEN DEATH|Bleed|s:a240ff2b8365a9e666bba7a8dce9dc8f6a08f980:0xoP7caCgKlnT9JhnPbcXe|M
+SampliFire|Sigurd|s:befd31c20074f111f7dae65181117d72796a5778:3Bs7MrDvIybTUiccTo1zAD|M
+MARAUDA|Blunder 2.0|s:0243c75573e5c9ba5e2667a03a442e542adcd80e:4CqYsUS1ewifeUFqXXVD5d|M
+Midnight Tyrannosaurus|Mutation|s:5600ca6c8d64e6a069ad949c298db3ad378eb72d:10GI1Viariv5rg9kwkxysK|M
+Zomboy|Fallout|s:00dcbecb96c7c267455ad0ae75e4e1e70163c3c8:6S1hZ39afWtr23KEDkAQSE|M
+Zomboy, MUST DIE!|Last One Standing|s:6c7b6e14578588b40d3342b2efe540a3c3683191:77dEMhoSlPm1jTwHoQGudq|M
+Virtual Riot|Star Destroyer|s:7f11e170c3da3d0438df1349e9f0b7bc87d584e3:1m0Y47ublXhXBMPPuq803r|M
+Virtual Riot|One Two|s:f13f6f61cbc72eb422793dc893873d747913a4f6:46M3KFt2Aahvebp6O7zTBw|M
+Virtual Riot|Degenerates|s:d5f961f0a988ace4598a4feae21971decdc7e415:6jt16Yh2MEiSoYSBUGC6Ca|M
+Virtual Riot, Pearl Andersson|Lost It VIP|s:46d59f8868fc18cb0ca9c7a76b9b8208a26e3f79:1o0xAaXY4nEaPdBGiLZdNb|M
+Effin|Beef|s:25f83330dea0febfc23677041bbcc6b2ad17122a:4w2TAYFTaDvAMIMuRHyvDq|M
+SPAG|Oh My! VIP|s:08076022be891d8bbdedfeb58c21726782f16f47:6DXREqvPK3AcS01TQYzi1L|M
+Dodge & Fuski, Virtual Riot|Alien|s:d822f92972f514e7803c1ff5eafce192026c0463:12bvEY7S9KxENmWxiub3IF|M
+Bandlez|Karate Killer|s:736a7c8c0d4f930d900c1103cda40720f1d22fff:4kbBxw1sj49O8Tibg6Bw8Y|M
+Virtual Riot|REDLINE|s:6e1e11f41261f337f59f0571f16f8c8452d20ebf:2rAH5DmorvybHnY6wqFaIA|M
+Virtual Riot|Save Yourself|s:a386c396f4be4741b5c581143e7ebc06db6280b4:29ZGAofuRXmVtvRnGDTIbc|M
+Virtual Riot|Preset Junkies VIP|s:11da3ed57f33fd6cee9db8ecdc40cc35c695bcc6:2BfYVLbX9ZQuUvxzFjaczw|M
+Space Laces|Torque|s:8e0d9d6b42c40aa2449b2f02ae440af917d07cf4:0Dd8zB3QGHex1PDjSMcmip|M
+Excision, Wooli|Name Drop|s:a51ba329cdef0bded8595acefd3c6a548275f154:02yaX0Reb1fQYIQdri4Ow8|M
+Wooli, Kompany|Thicc Boi|s:c214f6b010614f0840d457660d9ca676ff5c7bba:3HoOPtaBf2SmrPohseDUYJ|M
+Badklaat|Campers|s:3e29382bd7b1fc0d6cb91cda909f8f21e9ccb8e5:2HjbHbmr8tVQcGhYROva27|M
+FuntCase, Badklaat|Raid|s:ae8b358283a33c1f3b59e86b21543927b56011e1:6cs4Vl2kRpItK2019R0zYO|M
+Trolley Snatcha|Scotch Bonnet|s:117b3b61562f9780a52dd385b2c940e27beeaca3:1uMzoR7u1ZBKj10DIvcVh9|M
+Kai Wachi|ASMODEUS|s:da4eca1f606a7f0509b7afe73d273a906b28e508:3gzv9P1H1OYNrSetNaEUbI|M
+Hi I'm Ghost, Strangers|Spooky Riddim (Strangers Remix)|s:0239d0f1d541ea2ca8c2ce791083b1295ce7dc23:1pPTGd5ccwWRkKT36QuPiN|M
+Zeds Dead, Subtronics, Flowdan|Gassed Up|s:398d5e85ca7b8d4799aad5f72a967cd8ff11b46e:6uwjDA0Qi6hk8C6lPJIMc9|M
+Soltan|Beirut|s:0c9d83220785a7e1e4da3abd0317d1852c7ee9d1:4MkBkGYTjel9Sz9wm3DK2Y|M
+Stabby, Trinergy|Jabberwock|s:6f32501d163ad2c9c374aef15a7f6c9802c0b02b:3sgVmFi3uWTYghKYSarHN3|M
+SPAG|Diesel|s:ca5964fb04c31eab598b7983272aa9ecf8f16da1:2xhys9Pu4hk1cqJIfePlYw|M
+Bandlez, Virus Syndicate, Nika D|COBRA|s:0b78b490e89588bf22783e29e69da3a78dee6902:29bkZbrV4s0RDVonxaCeHb|M
+Calcium, K-NINE|DAMN SON|s:ea74d0457a1889927ecc30ab7e47b8ec165d8f20:1rzpqf2JVVQMs9bl5KtaVi|M
+HOL!, Subtronics|Amnesia (HOL! Remix)|s:4d0bce287f308e6b6820f04808e0efbd334be291:3Eao1qm5hHfL2YplGHeI1N|M
+Skrillex|Scary Monsters and Nice Sprites|s:9df66cfc3a6c32d051b286f47aba4890bbf5b297:5q8oybjZelukF4h0CzSUN9|M
+Knife Party|Bonfire|s:546fe77c555db3f00f644b62ad9cc6357dd4e5fd:0QIYINh2AwmOmdu8CRYvlw|M
+Knife Party|Rage Valley|s:ecd124950929c24e40d257dc96c20ac6c6595eaa:2ZeTpxUpIHDdrRZdD8Vlh9|M
+Flux Pavilion|I Can't Stop|s:bb1135e5224e75e4748f7b3b78bac2459566a82e:5WSL7UTa38jMWoBzObD4BD|M
+Doctor P|Flying Spaghetti Monster|s:bb08d92ffd820c07fc32127047f24ae4cd2dafa4:4VzDr8H5SCS1P14tyguB1a|M
+Excision, Datsik|8 Bit Superhero|s:c0d1b8c1ef1285522f53bde62790c4d098bb4bcf:6goOEPe4F18plraJVVLDY2|M
+Zomboy|Game Time|s:27d9c1e78aa6a4739c2d4b8a1706b6760b715dc9:2cdqT34gd7gp3fhURx0s7P|M
+Zomboy|Nuclear (Hands Up)|s:c2538a6d1754b815bf8b8a76d6c14344f28a0cd9:32AV76N8GhpnJ74VoYfDGk|M
+Feed Me|One Click Headshot|s:0eb259e1bc7dbd83cca718efe4c65ba534e13530:4z7t5KsfkxMC1PdOLgog4V|M
+Excision, Downlink|Headbanga|s:051db8164caae3ab73b67b7b8b53c029a8a88cc0:2E7wpJeYo9lrkGldZ1EnZb|M
+Noisia, Foreign Beggars|Shellshock|s:258d72cebadf8fa18315087e34bc9a8df3196cf2:2Ah5qdVPsdHbuzI46nZCYj|M
+Foreign Beggars, Knife Party|Apex|s:1f125c59dfbb7d9a6beb132ad70adee9d576e55c:08zyNOVHfjQQOedMlMmjOP|M
+Dodge & Fuski|Python|s:721e03b9c5755a762a032118f30fb59381483522:6yQzmExEko10YHlaVfkFOe|M
+12th Planet, Antiserum|Bass Salt|s:51bbe02f7d4463f1af6e81f96a92bc8b63ba548f:6SgXsTwP876ldlhWs09du2|M
+Kill The Noise|Kill The Noise (Part I)|s:5ac83a01d2a6de753257d7f03c7b7cfeb2591115:5AdlQGOi9hKyr0CsBtIat1|M
+Virtual Riot, Whales|Insanity|s:77e6b0269cb9e2838aa4f62254021fb2d5b80bf2:3du1ULb91ZeCuAnEet30Z0|M
+Virtual Riot, Tokyo Machine|STATIC|s:27d9dceca6e0c029c6fd71dc5c7dc409816fb5a3:3pdFQsczAhnPRiWllBQ3xr|M
+Pegboard Nerds, Teminite, VGR|Disconnected Again|s:6026c6df15610bc8eaf39c26f04437df1e8eb128:3dgiAgyOipqxrEg3M18Xzh|M
+Dion Timmer|BE URS|s:b0819758e66c75150bc180042cc35c886a246068:2ySuwNs2HL3YtpeP2P753p|M
+Code: Pandorum, Disinety|POSSESSOR|s:fde31a39d806fcbe6b9ebea8bcd3cb87b2e72170:20lASoiIzbwMYxchE7oVeS|M
+Kompany|Rapture|s:e53197c6bbf292300561e06bdd43fffa02c594b6:7vtRIoGjWGl49gUSULroi8|M
+Virtual Riot|Therapy|c:secretvirtualriot/virtual-riot-therapy|S
+Virtual Riot|Leftfield Briddim|c:secretvirtualriot/virtual-riot-leftfield-briddim|S
+Virtual Riot|Old School Vibes|c:secretvirtualriot/virtual-riot-old-school-vibes|S
+Virtual Riot|Here With Me|c:secretvirtualriot/virtual-riot-here-with-me|S
+Virtual Riot|U Trippin|c:secretvirtualriot/virtual-riot-u-trippin|S
+Virtual Riot|Stay For A While VIP|c:secretvirtualriot/virtual-riot-stay-for-a-while-vip|S
+Virtual Riot|Firedrake|c:secretvirtualriot/virtual-riot-firedrake|S
+Virtual Riot|Can't Sleep|c:secretvirtualriot/virtual-riot-cant-sleep|S
+Benny Benassi, Virtual Riot|Cinema (Virtual Riot Remix)|c:secretvirtualriot/benny-benassi-cinema-virtual-riot-remix-rip2|S
+Modestep, Virtual Riot|Sunlight (Virtual Riot Remix)|c:secretvirtualriot/modestep-sunlight-virtual-riot-remix|S
+Virtual Riot, Panda Eyes|Superheroes (Panda Eyes VIP)|c:secretvirtualriot/virtual-riot-panda-eyes-superheroes-panda-eyes-vip|S
+Modestep, Virtual Riot|Nothing (House Edit)|c:secretvirtualriot/hdfgdfdgfgfdgfdgfd|S
+MAD DUBZ, Onara|Burial (Bootleg)|c:maddubzmusic/burial-flip|S
+MAD DUBZ, Automhate|Harlem Shake (Bootleg)|c:maddubzmusic/harlemshake|S
+MAD DUBZ|Swag Shit|c:maddubzmusic/swag|S
+SampliFire, MAD DUBZ|Riddim N Dabs|c:samplifire/samplifire-mad-dubz-riddim-n-2|S
+MAD DUBZ, VKTM|Hands Up|c:maddubzmusic/handsup|S
+MAD DUBZ, SVDDEN DEATH|Soul Siphon|c:svddendeath/soulsiphon|S
+Calcium, MAD DUBZ|Bullet Rain (MAD DUBZ Remix)|c:bassweightrec/calcium-bullet-rain-ft-kamiyada-mad-dubz-remix|S
+SVDDEN DEATH, MAD DUBZ|Eidolon Hex (MAD DUBZ Remix)|c:maddubzmusic/eidolon-hex-remix|S
+VKTM, MAD DUBZ|Hear That (Bootleg)|c:vktmdubz/hear-that-bootleg|S
+MAD DUBZ, Daeya|Enchantress|c:maddubzmusic/enchantress|S
+Wooli, MAD DUBZ|Train Tune|c:woolimusic/traintune|S
+Calcium, MAD DUBZ|Emperors|c:calcium-dubs/emperors|S
+MAD DUBZ, Onara|Kream Team|c:maddubzmusic/mad-dubz-x-onara-kream-team|S
+MAD DUBZ|Monster|c:cyclopsrecs/mad-dubz-monster|S
+Automhate, MAD DUBZ|Poppe|c:automhate/automhate-x-mad-dubz-poppe|S
+MAD DUBZ, Vayre, phonon|Bagnar|c:maddubzmusic/bagnar|S
+NIMDA, MAD DUBZ|Cobham|c:nimda_uk/nimda-x-mad-dubz-cobham|S
+NIMDA, MAD DUBZ|Burpham|c:nimda_uk/nimda-x-mad-dubz-burpham|S
+MAD DUBZ|Shootahs|c:maddubzmusic/shootahs|S
+MAD DUBZ, Sqishi|Edgelords|c:cyclopsrecs/mad-dubz-sqishi-edgelords-3|S
+MAD DUBZ|Rat King|c:cyclopsrecs/mad-dubz-rat-king-2|S
+MAD DUBZ|Luvlee|c:maddubzmusic/mad-dubz-luvlee|S
+HOL!, MAD DUBZ|SOMEWHERE (MAD DUBZ VIP)|c:maddubzmusic/hol-somewhere-maddubz-vip-1|S
+Kompany, IVORY, MAD DUBZ|Jackpot (MAD DUBZ Remix)|c:kompanymusic/jackpot-mad-dubz-remix-2|S
+INFEKT, Hamro, Automhate, MAD DUBZ|Da Pit (Automhate & MAD DUBZ Remix)|c:automhate/infekt-hamro-da-pit-feat-xae-automhate-mad-dubz-remix|S
+Lyes, Izzy Vadim, Stoned Level|Pressure x Actin Up (Stoned Level Edit)|c:izzyvadim/lyes-izzy-vadim-pressure-x-2|S
+Izzy Vadim, Stoned Level|Cortex|c:izzyvadim/izzy-vadim-stoned-level-cortex-1|S
+Izzy Vadim, Stoned Level|Sleep Paralysis (Stoned Level Remix)|c:stonedlevel/izzy-vadim-sleep-paralysis-stoned-level-remix-1|S
+Stoned Level, Izzy Vadim|Boot Sequence|c:cyclopsrecs/izzy-vadim-stoned-level-boot|S
+`;
+const SONGS = RAW.trim().split('\n').map((l, id) => {
+  const [a, t, s, g] = l.split('|');
+  return { id, a, t, src: s.split(';'), g: g.split(',') };
+});
+const STEPS = [1, 2, 4, 7, 11, 16];
+const MAX = 16;
+const EPOCH = new Date(2026, 10, 28); // Dubdle #1
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('dubdle:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('dubdle:' + k, JSON.stringify(v)); } catch {} }
+};
+
+// ---------- text matching ----------
+const norm = s => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .replace(/\bfeat\.?.*$/, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const artists = s => s.split(/,|&| x | and /i).map(norm).filter(Boolean);
+const label = s => `${s.a} — ${s.t}`;
+
+// ---------- seeded order ----------
+function rng(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
+function shuffled(list, seed) { const r = rng(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const dayNum = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((d - EPOCH) / 864e5) + 1; };
+const playable = s => s.src.some(x => !x.startsWith('y:')) || ytOK;
+let ytOK = location.protocol.startsWith('http');
+
+// ---------- audio engines ----------
+let host = $('host');
+function Spotify(id, track) {
+  const a = new Audio(); a.preload = 'auto'; a.src = 'https://p.scdn.co/mp3-preview/' + id;
+  let raf, end = 0, onT;
+  return {
+    kind: 'Spotify', link: track ? 'https://open.spotify.com/track/' + track : null,
+    ready: new Promise((ok, no) => { a.addEventListener('canplay', ok, { once: true }); a.addEventListener('error', () => no('spotify'), { once: true }); }),
+    play(sec, tick) { onT = tick; a.currentTime = 0; end = sec; const p = a.play(); if (p) p.catch(() => {}); const loop = () => { onT && onT(a.currentTime); if (a.currentTime >= end) { a.pause(); onT && onT(end, true); return; } raf = requestAnimationFrame(loop); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    full(tick) { this.play(30, tick); },
+    stop() { cancelAnimationFrame(raf); a.pause(); },
+    kill() { this.stop(); a.removeAttribute('src'); a.load(); }
+  };
+}
+function SoundCloud(path) {
+  const f = document.createElement('iframe');
+  f.className = 'player'; f.allow = 'autoplay'; f.title = 'SoundCloud player';
+  f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/' + path) + '&auto_play=false&visual=false&show_comments=false&buying=false&sharing=false&download=false&show_artwork=false&show_playcount=false&show_user=false';
+  host.appendChild(f);
+  const send = (method, value) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(value === undefined ? { method } : { method, value }), 'https://w.soundcloud.com');
+  let dur = 0, start = 0, end = 0, onT, playing = false, seeked = false;
+  let okR, noR; const ready = new Promise((a, b) => { okR = a; noR = b; });
+  const onMsg = e => {
+    if (e.source !== f.contentWindow) return;
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!d || !d.method) return;
+    if (d.method === 'ready') { send('addEventListener', 'playProgress'); send('addEventListener', 'error'); send('getDuration'); }
+    if (d.method === 'getDuration' && d.value) { dur = d.value; start = Math.max(0, Math.min(dur * 0.3, dur - 20000)); okR(); }
+    if (d.method === 'error') noR('soundcloud');
+    if (d.method === 'playProgress' && playing) {
+      const pos = d.value.currentPosition;
+      if (!seeked) { if (Math.abs(pos - start) > 1500) return; seeked = true; }
+      const el = (pos - start) / 1000; onT && onT(Math.max(0, el));
+      if (el >= end) { send('pause'); playing = false; onT && onT(end, true); }
+    }
+  };
+  addEventListener('message', onMsg);
+  return {
+    kind: 'SoundCloud', link: 'https://soundcloud.com/' + path, ready, el: f,
+    play(sec, tick) { onT = tick; end = sec; seeked = false; playing = true; send('seekTo', start); send('play'); setTimeout(() => send('seekTo', start), 150); },
+    full(tick) { f.classList.add('show'); send('seekTo', 0); send('play'); },
+    stop() { playing = false; send('pause'); },
+    kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
+  };
+}
+function YouTube(id, startS) {
+  const f = document.createElement('iframe');
+  f.className = 'player'; f.allow = 'autoplay; encrypted-media'; f.title = 'YouTube player';
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=0&disablekb=1&playsinline=1&start=${startS}` + (location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '');
+  host.appendChild(f);
+  const cmd = (func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  let end = 0, onT, playing = false, okR, noR, cur = 0, seeked = false;
+  const ready = new Promise((a, b) => { okR = a; noR = b; });
+  const onMsg = e => {
+    if (e.source !== f.contentWindow) return;
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!d) return;
+    if (d.event === 'onReady' || d.event === 'initialDelivery') okR();
+    if (d.event === 'onError') { ytOK = false; noR('youtube'); }
+    if (d.event === 'infoDelivery' && d.info && typeof d.info.currentTime === 'number') {
+      cur = d.info.currentTime;
+      if (playing) { if (!seeked) { if (Math.abs(cur - startS) > 1.5) return; seeked = true; } const el = cur - startS; onT && onT(Math.max(0, el)); if (el >= end) { cmd('pauseVideo'); playing = false; onT && onT(end, true); } }
+    }
+  };
+  addEventListener('message', onMsg);
+  f.addEventListener('load', () => { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'dubdle', channel: 'widget' }), '*'); });
+  return {
+    kind: 'YouTube', link: `https://www.youtube.com/watch?v=${id}&t=${startS}s`, ready, el: f,
+    play(sec, tick) { onT = tick; end = sec; playing = true; seeked = false; cmd('seekTo', [startS, true]); cmd('playVideo'); },
+    full() { f.classList.add('show'); f.style.height = '220px'; cmd('playVideo'); },
+    stop() { playing = false; cmd('pauseVideo'); },
+    kill() { this.stop(); removeEventListener('message', onMsg); f.remove(); }
+  };
+}
+function makeEngine(src) {
+  const [k, ...r] = src.split(':');
+  if (k === 's') return Spotify(r[0], r[1]);
+  if (k === 'c') return SoundCloud(r.join(':'));
+  if (k === 'y') return YouTube(r[0], +r[1] || 0);
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no('timeout'), ms))]);
+const blocked = new Set(); // engine kinds that will not start on this device (e.g. iPhone autoplay rules)
+async function loadSong(song) {
+  for (const src of song.src) {
+    if (src.startsWith('y:') && !ytOK) continue;
+    if (blocked.has(src[0])) continue;
+    const e = makeEngine(src); e.code = src[0];
+    try { await timeout(e.ready, 9000); return e; } catch (err) { e.kill(); }
+  }
+  return null;
+}
+
+// ---------- game state ----------
+let mode = 'daily', pool = 'all', game, engine, sel = -1, matches = [];
+function poolSongs(p) { return SONGS.filter(s => (p === 'all' || s.g.includes(p)) && playable(s)); }
+function dailySong(n, bump = 0) {
+  const list = shuffled(SONGS.filter(s => s.src.some(x => x.startsWith('s:'))), 2026);
+  return list[(n - 1 + bump) % list.length];
+}
+function newGame(song, key) {
+  game = { key, songId: song.id, guesses: [], done: false, won: false };
+}
+async function start() {
+  if (engine) { engine.kill(); engine = null; }
+  host.innerHTML = '';
+  $('reveal').hidden = true; $('next').hidden = mode === 'daily';
+  const n = dayNum();
+  $('num').textContent = mode === 'daily' ? '#' + n : '';
+  document.querySelector('.bar').hidden = mode === 'daily';
+  $('pool').disabled = mode === 'daily';
+  const list = mode === 'daily' ? null : poolSongs(pool);
+  $('count').textContent = mode === 'daily' ? '' : list.length + ' songs';
+  if (mode === 'daily') {
+    const saved = store.get('day:' + n);
+    const bump = store.get('bump:' + n, 0);
+    const song = dailySong(n, bump);
+    if (saved && saved.songId === song.id) game = saved; else newGame(song, 'day:' + n);
+  } else {
+    const seen = store.get('seen', []);
+    let cand = list.filter(s => !seen.includes(s.id)); if (!cand.length) { cand = list; store.set('seen', []); }
+    newGame(cand[Math.floor(Math.random() * cand.length)], null);
+  }
+  render();
+  setStatus('Loading clip…'); $('play').disabled = true;
+  const song = SONGS[game.songId];
+  engine = await loadSong(song);
+  if (!engine) {
+    if (mode === 'daily') { store.set('bump:' + n, store.get('bump:' + n, 0) + 1); setStatus('That clip would not load. Switching song…'); return setTimeout(start, 900); }
+    setStatus('That clip would not load. Picking another…'); return setTimeout(start, 900);
+  }
+  $('play').disabled = false;
+  setStatus(game.done ? 'Done. Tap the speaker to hear it again.' : `Tap the speaker · ${unlocked()}s unlocked`);
+  if (game.done) showReveal();
+}
+const unlocked = () => game.done ? MAX : STEPS[Math.min(game.guesses.length, STEPS.length - 1)];
+function setStatus(t) { $('status').textContent = t; }
+
+function render() {
+  const u = unlocked();
+  $('unl').style.width = (u / MAX * 100) + '%';
+  $('fill').style.width = '0';
+  $('meter').querySelectorAll('.tick').forEach(t => t.remove());
+  $('scale').innerHTML = STEPS.map(s => `<span style="left:${s / MAX * 100}%">${s}s</span>`).join('').replace('left:100%', 'left:96%');
+  STEPS.forEach(s => { if (s < MAX) { const t = document.createElement('div'); t.className = 'tick'; t.style.left = (s / MAX * 100) + '%'; $('meter').appendChild(t); } });
+  const rows = [];
+  for (let i = 0; i < STEPS.length; i++) {
+    const g = game.guesses[i];
+    if (!g) { rows.push(`<li><span class="k">${i + 1}</span><span class="t"></span></li>`); continue; }
+    const txt = g.r === 'skip' ? (STEPS[i + 1] ? `Skipped (+${STEPS[i + 1] - STEPS[i]}s)` : 'Gave up') : esc(g.text);
+    rows.push(`<li class="${g.r}"><span class="k">${i + 1}</span><span class="t">${txt}</span></li>`);
+  }
+  $('rows').innerHTML = rows.join('');
+  const left = STEPS.length - game.guesses.length;
+  $('skip').textContent = left > 1 ? `Skip +${STEPS[game.guesses.length + 1] - STEPS[game.guesses.length]}s` : 'Give up';
+  $('dockWrap').hidden = game.done;
+}
+
+let stall;
+function playClip() {
+  if (!engine) return;
+  const sec = unlocked();
+  let moved = false;
+  clearTimeout(stall);
+  stall = setTimeout(async () => {
+    if (moved || !$('play').classList.contains('on')) return;
+    // clip never started: this player is blocked here, so try the song's next source
+    blocked.add(engine.code); engine.kill();
+    $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z');
+    setStatus('That player is blocked on this device. Switching…');
+    engine = await loadSong(SONGS[game.songId]);
+    if (engine) setStatus('Ready. Tap the speaker again.');
+    else if (mode === 'daily') setStatus('This clip cannot play on this device. Try Unlimited.');
+    else start();
+  }, 6000);
+  $('play').classList.add('on'); $('glyph').setAttribute('d', 'M88 86 h8 v28 h-8 Z M104 86 h8 v28 h-8 Z');
+  engine.play(sec, (t, end) => {
+    if (t > 0.05) moved = true;
+    $('fill').style.width = Math.min(100, t / MAX * 100) + '%';
+    if (end) { $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z'); }
+  });
+}
+let playingNow = false;
+$('play').onclick = () => {
+  if ($('play').classList.contains('on')) { engine && engine.stop(); $('play').classList.remove('on'); $('glyph').setAttribute('d', 'M92 86 L118 100 L92 114 Z'); return; }
+  playClip();
+};
+
+function judge(song, text, pickId) {
+  const ans = SONGS[game.songId];
+  if (pickId === ans.id) return 'hit';
+  const nt = norm(text), parts = nt.split(' — ');
+  if (pickId == null && (norm(ans.t) === nt || norm(label(ans)) === nt)) return 'hit';
+  const guessArtists = pickId != null ? artists(SONGS[pickId].a) : [nt];
+  const ansArtists = artists(ans.a);
+  if (guessArtists.some(g => ansArtists.some(a => a === g || (pickId == null && nt.includes(a) && a.length > 2)))) return 'half';
+  return 'miss';
+}
+function commit(entry) {
+  game.guesses.push(entry);
+  if (entry.r === 'hit') { game.done = true; game.won = true; }
+  else if (game.guesses.length >= STEPS.length) game.done = true;
+  if (game.done) finish();
+  if (game.key) store.set(game.key, game);
+  render();
+  if (game.done) showReveal();
+  else setStatus(`${entry.r === 'skip' ? 'Skipped' : entry.r === 'half' ? 'Right artist, wrong song' : 'Not it'} · ${unlocked()}s unlocked`);
+  $('guess').value = ''; closeSugg();
+}
+function finish() {
+  const st = store.get('stats:' + mode, { played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0, 0] });
+  st.played++;
+  if (game.won) { st.wins++; st.streak++; st.best = Math.max(st.best, st.streak); st.dist[game.guesses.length - 1]++; }
+  else { st.streak = 0; st.dist[6]++; }
+  store.set('stats:' + mode, st);
+  if (mode !== 'daily') { const seen = store.get('seen', []); seen.push(game.songId); store.set('seen', seen.slice(-400)); }
+}
+function gridText() {
+  const sq = game.guesses.map(g => ({ hit: '🟩', half: '🟨', miss: '🟥', skip: '⬛' }[g.r])).join('');
+  return sq + '⬜'.repeat(STEPS.length - game.guesses.length);
+}
+function showReveal() {
+  const s = SONGS[game.songId];
+  $('reveal').hidden = false;
+  $('rTitle').textContent = s.t;
+  $('rBy').textContent = s.a + (game.won ? ` · got it in ${game.guesses.length}` : ' · missed it');
+  $('rGrid').textContent = '🔊' + gridText();
+  const first = s.src[0];
+  let href = engine && engine.link;
+  if (!href && first.startsWith('s:')) href = 'https://open.spotify.com/track/' + first.split(':')[2];
+  $('open').href = href || '#'; $('open').textContent = engine ? 'Open on ' + (engine.kind === 'Spotify' ? 'Spotify' : engine.kind) : 'Open';
+  const st = store.get('stats:' + mode, { played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0, 0] });
+  $('stats').innerHTML = [[st.played, 'played'], [st.played ? Math.round(st.wins / st.played * 100) + '%' : '0%', 'win rate'], [st.streak, 'streak'], [st.best, 'best']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const mx = Math.max(1, ...st.dist);
+  $('dist').innerHTML = st.dist.map((v, i) => `<div><span>${i < 6 ? i + 1 : '✕'}</span><i style="width:${Math.max(8, v / mx * 100)}%">${v}</i></div>`).join('');
+  setStatus(game.won ? 'Nice ear.' : 'Next one is yours.');
+  $('unl').style.width = '100%';
+}
+$('full').onclick = () => { if (!engine) return; $('play').classList.add('on'); engine.full ? engine.full((t, end) => { $('fill').style.width = Math.min(100, t / 30 * 100) + '%'; if (end) $('play').classList.remove('on'); }) : null; };
+$('copy').onclick = async () => {
+  const txt = `Dubdle ${mode === 'daily' ? '#' + dayNum() : '(unlimited)'} ${game.won ? game.guesses.length : 'X'}/6\n🔊${gridText()}`;
+  try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; }
+  catch { const ta = $('shareText'); ta.hidden = false; ta.value = txt; ta.select(); $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => $('copy').textContent = 'Copy result', 1500);
+};
+$('next').onclick = start;
+$('skip').onclick = () => { if (game.done) return; engine && engine.stop(); commit({ r: 'skip', text: '' }); };
+function submit() {
+  if (game.done) return;
+  const v = $('guess').value.trim();
+  let pick = sel >= 0 && matches[sel] ? matches[sel].id : null;
+  if (pick == null && v) { const exact = SONGS.find(s => norm(label(s)) === norm(v) || norm(s.t) === norm(v)); if (exact) pick = exact.id; }
+  if (!v && pick == null) return;
+  engine && engine.stop();
+  const text = pick != null ? label(SONGS[pick]) : v;
+  commit({ r: judge(null, text, pick), text });
+}
+$('submit').onclick = submit;
+
+// ---------- autocomplete ----------
+const INDEX = SONGS.map(s => ({ id: s.id, key: norm(s.a + ' ' + s.t), s }));
+function closeSugg() { $('sugg').hidden = true; $('guess').setAttribute('aria-expanded', 'false'); sel = -1; matches = []; }
+function hl(text, toks) { let h = esc(text); toks.forEach(t => { if (t.length > 1) h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<b>$1</b>'); }); return h; }
+$('guess').addEventListener('input', () => {
+  const q = norm($('guess').value);
+  if (q.length < 2) return closeSugg();
+  const toks = q.split(' ');
+  matches = INDEX.filter(x => toks.every(t => x.key.includes(t))).slice(0, 8).map(x => x.s);
+  if (!matches.length) return closeSugg();
+  sel = 0;
+  $('sugg').innerHTML = matches.map((s, i) => `<li role="option" data-i="${i}" aria-selected="${i === 0}">${hl(label(s), toks)}</li>`).join('');
+  $('sugg').hidden = false; $('guess').setAttribute('aria-expanded', 'true');
+});
+$('sugg').addEventListener('mousedown', e => { const li = e.target.closest('li'); if (!li) return; e.preventDefault(); sel = +li.dataset.i; submit(); });
+$('guess').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
+  if ($('sugg').hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
+    [...$('sugg').children].forEach((li, i) => li.setAttribute('aria-selected', i === sel));
+  }
+  if (e.key === 'Escape') closeSugg();
+});
+$('guess').addEventListener('blur', () => setTimeout(closeSugg, 150));
+document.addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement !== $('guess') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
+
+// ---------- modes ----------
+function setMode(m) { mode = m; $('tDaily').setAttribute('aria-pressed', m === 'daily'); $('tFree').setAttribute('aria-pressed', m !== 'daily'); start(); }
+$('tDaily').onclick = () => setMode('daily');
+$('tFree').onclick = () => setMode('free');
+$('pool').onchange = () => { pool = $('pool').value; store.set('pool', pool); start(); };
+pool = store.get('pool', 'all'); $('pool').value = pool;
+start();
+}
+</script>
+</body>
+</html>
