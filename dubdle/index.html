@@ -3307,7 +3307,7 @@ NAZAAR, GLNNA|HEADSPACE
 Modestep|Lost My Way
 Sullivan King|To The Grave`.trim().split('\n').map(l => { const [a, t] = l.split('|'); return { id: null, a, t }; });
 const CHOICES = SONGS.map(s => ({ id: s.id, a: s.a, t: s.t })).concat(DECOYS);
-const INDEX = CHOICES.map(c => ({ key: norm(c.a + ' ' + c.t), t: norm(c.t), c }));
+const INDEX = CHOICES.map(c => ({ key: norm(c.a + ' ' + c.t), t: norm(c.t), arts: artists(c.a), c }));
 function closeSugg() { $('sugg').hidden = true; $('guess').setAttribute('aria-expanded', 'false'); sel = -1; matches = []; }
 function hl(text, toks) { let h = esc(text); toks.forEach(t => { if (t.length > 1) h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<b>$1</b>'); }); return h; }
 $('guess').addEventListener('input', () => {
@@ -3315,8 +3315,9 @@ $('guess').addEventListener('input', () => {
   if (q.length < 2) return closeSugg();
   const toks = q.split(' ');
   // same order for answers and decoys: title or artist starting with the query first, then A-Z
-  const rank = x => (x.t.startsWith(q) || x.key.startsWith(q) ? 0 : 1);
-  matches = INDEX.filter(x => toks.every(t => x.key.includes(t))).sort((x, y) => rank(x) - rank(y) || x.key.localeCompare(y.key)).slice(0, 8).map(x => x.c);
+  // every credited artist counts the same, so "excision" also finds "Sullivan King, Excision"
+  const rank = x => (x.t.startsWith(q) || x.arts.some(a => a.startsWith(q)) ? 0 : 1);
+  matches = INDEX.filter(x => toks.every(t => x.key.includes(t))).sort((x, y) => rank(x) - rank(y) || x.t.localeCompare(y.t)).slice(0, 100).map(x => x.c);
   if (!matches.length) return closeSugg();
   sel = 0;
   $('sugg').innerHTML = matches.map((s, i) => `<li role="option" data-i="${i}" aria-selected="${i === 0}">${hl(label(s), toks)}</li>`).join('');
