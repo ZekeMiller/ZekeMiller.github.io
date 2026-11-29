@@ -729,7 +729,12 @@ const sharedSong = SHARED_CODE ? SONGS.find(s => s.codes.includes(SHARED_CODE)) 
 let badLink = !!SHARED_CODE && !sharedSong;
 if (sharedSong) mode = 'shared';
 
+// Fixed daily songs by share ID, day 1 = 2026-11-28 (#30 = 2026-12-27). Adding, editing or
+// retiring other songs never changes these days. Extend the list before it runs out; after it,
+// days fall back to the seeded shuffle below, which changes whenever the song list changes.
+const DAILY = 'ee1o9d,i0ojkk,bltygz,1jkct5p,1ay9b4a,1w0o3jt,m04dj3,jxrrsh,xnpzwu,18b7kg1,19sf989,ujabxs,11jmzne,fpn9pp,1f84wau,n1g5jp,13airr5,ecab03,1x3g9av,1xet4v6,pokasm,4vxh5c,l8cvfg,ljp2n1,vy1lsh,x9ajvx,u1ksl7,1q4epvm,1uuozfp,nm9os6'.split(',');
 function dailySong(n, bump = 0) {
+  if (!bump && n >= 1 && n <= DAILY.length) { const s = SONGS.find(x => x.codes.includes(DAILY[n - 1])); if (s) return s; }
   const list = shuffled(SONGS.filter(s => live(s) && s.src.some(x => x.startsWith('s:'))), 2026);
   return list[(n - 1 + bump) % list.length];
 }
