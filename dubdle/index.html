@@ -3340,7 +3340,88 @@ SLANDER, SPAG, Eric Leva|Superhuman
 nøll, Highlnd, Josh Rubin|Save My Life
 NAZAAR, GLNNA|HEADSPACE
 Modestep|Lost My Way
-Sullivan King|To The Grave`.trim().split('\n').map(l => { const [a, t] = l.split('|'); return { id: null, a, t }; });
+Sullivan King|To The Grave
+Smilleyz, SHASHOU|WORK OUT
+Stoned Level, MUERTE|LETHAL STRAIN
+PYKE|HUFFIN FUMES
+PYKE|TAGGERS ANTHEM
+PYKE, Bizo|CAPPIN TOY'S
+Whales|Healing
+Doctor P, Flux Pavilion|Flashback
+Doctor P, Flux Pavilion|Pen Island
+Doctor P, Flux Pavilion|Water
+Skrillex, Dj Smokey|ANDY
+Wodd|Dungeon
+Wodd|Move to the beat
+PYKE, Astaroth|2 WAY STREET
+Space Laces|This Way
+Izzy Vadim|World Domination
+Chibs, SISTO|DISMANTLE
+Calcium|Initialize
+NRVE|Originate
+NRVE|Scavanger
+NRVE|Take Me Back
+NRVE|Sword Logic - VIP
+INFEKT|PRESSURE
+Sharks|Inverted Memory
+Izzy Vadim|Lost Nation
+MAD DUBZ|FINAL FORM
+Leotrix|EXISTING
+OG Nixin, Benda, XAE|Public Enemies (feat. XAE)
+Eptic|Revenge
+RIOT|Metalicious
+San Holo|CLOSE YOUR EYES
+Chime|No Turning Back
+Ray Volpe, TYNAN|DANGER
+Eliminate|Take Me Higher
+Eliminate|CTRL
+Calcium|Chiropractor
+Calcium|Loud
+Calcium|Chillin'
+Calcium|Pop!
+Dyatic|Hansha
+Dyatic, Primal Rights|Myriad
+Nosphere|TURMOIL
+FIELDZ, Usaybflow, VICIOUS|Apprehension
+Rocket, KVMAI, AKVMA|Consortium
+Skybreak|ANXIETY
+Ophion, Yeeto|Forty Dub
+Ophion|Ambush
+Zomboy|Royal Blood
+LAYZ|SHOCKWAVE
+TWINBOYS|Blood Chant
+Space Laces|SORCERY (MIX CUT)
+Space Laces|REVENGE (MIX CUT)
+Skybreak|ATTENTION!
+SPAG|BONK
+Space Laces|AIRTIGHT
+Virtual Riot|Fire & Forget
+Virtual Riot|Statues
+Virtual Riot, Blanke, Dia Frampton|Best of Me
+San Holo, YDG, AVELLO, Emi Grace|NOBODY
+Modal Nodes|Victory
+Getter, Zoey808|MURDA (feat. Zoey808)
+HOL!|NO PHONE
+Getter, Moody Good|EYE OF ZAPHO (feat. Moody Good)
+Getter|LUNG
+SPAG|MESSIAH
+Zingara, Gardella, TYNAN, Tweenkboosiechase|THE GIRLS ARE MAKING RIDDIM - TYNAN Remix
+Dr. Ozi, MagMag, Stoned Level, MUERTE, Stoned To Death|HartyHar Ft. MagMag - Stoned To Death Remix
+Sharks|Face2Face
+Flux Pavilion, Freestylers, Belle Humble|Cracks Begin To Show
+Codd Dubz, NRVE|KING
+Subtronics|Bird Phone
+LOST FRIEND|WATCH AND SEE
+Dani Demand|Callback
+Dani Demand, Rocco Bunko|Disguise - VIP
+Dani Demand|German Whisper
+Dani Demand, yonklolz|Something To Focus On
+Dani Demand|Euphoria
+PYKE, AVADA|GOT THAT
+PROXXXY|HIGH OCTANE
+GHENGAR, BERNZIKIAL|DEAD LINE
+PYKE|STUCK IN LIMBO
+VKTM|VENOR`.trim().split('\n').map(l => { const [a, t] = l.split('|'); return { id: null, a, t }; });
 const CHOICES = SONGS.map(s => ({ id: s.id, a: s.a, t: s.t })).concat(DECOYS);
 const INDEX = CHOICES.map(c => ({ key: norm(c.a + ' ' + c.t), t: norm(c.t), arts: artists(c.a), c }));
 function closeSugg() { $('sugg').hidden = true; $('guess').setAttribute('aria-expanded', 'false'); sel = -1; matches = []; }
